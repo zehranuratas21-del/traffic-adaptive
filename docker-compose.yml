@@ -1,0 +1,12 @@
+name: traffic-adaptive
+
+services:
+  # 24 Kas: kafka + kafka-init (topic oluşturma)
+  # 25 Kas: spark
+  # 26 Kas: clickhouse
+  # 27 Kas: grafana
+  # Kişi 1: sumo-runner, decision-service
+
+networks:
+  default:
+    name: traffic-net
