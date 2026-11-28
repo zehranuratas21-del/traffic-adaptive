@@ -5,6 +5,16 @@ __pycache__/
 
 # C extensions
 *.so
+# --- proje özel ---
+.env
+data/
+results/raw/
+checkpoints/
+*.log
+tripinfo*.xml
+summary*.xml
+.vscode/
+
 
 # Distribution / packaging
 .Python
