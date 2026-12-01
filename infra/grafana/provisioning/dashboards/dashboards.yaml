@@ -1,0 +1,10 @@
+# Bu klasördeki dashboard JSON dosyalarını Grafana'ya otomatik yükler.
+# Dashboard'ların kendisi 5 Aralık'ta eklenecek.
+apiVersion: 1
+
+providers:
+  - name: traffic
+    folder: Trafik
+    type: file
+    options:
+      path: /etc/grafana/provisioning/dashboards

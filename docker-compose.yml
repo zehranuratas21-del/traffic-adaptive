@@ -90,7 +90,27 @@ services:
       timeout: 5s
       retries: 10
       start_period: 20s
-  # 27 Kas: grafana
+    # ---------- GRAFANA: canlı dashboard ----------
+  grafana:
+    image: grafana/grafana:12.4
+    container_name: grafana
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_PLUGINS_PREINSTALL_SYNC: grafana-clickhouse-datasource
+      CLICKHOUSE_HOST: ${CLICKHOUSE_HOST:-clickhouse}
+      CLICKHOUSE_PORT: 8123
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-traffic}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-traffic}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-change_me}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
   # Kişi 1: sumo-runner, decision-service
 
 networks:
@@ -99,3 +119,4 @@ networks:
 
 volumes:
   clickhouse-data:
+  grafana-data:
