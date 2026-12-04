@@ -1,8 +1,9 @@
-"""Spark Structured Streaming işi (2. sürüm: pencere tabanlı göstergeler).
+"""Spark Structured Streaming işi (3. sürüm).
 
-traffic.raw topic'indeki saniyelik kavşak ölçümlerini okur ve her kavşak
-için kısa zaman pencerelerinde (varsayılan 10 sn) özet göstergeler üretir:
-ortalama/maksimum kuyruk, ortalama bekleme, ortalama hız, ortalama doluluk.
+traffic.raw topic'indeki saniyelik kavşak ölçümlerini okur, her kavşak için
+kısa zaman pencerelerinde (varsayılan 10 sn) özet göstergeler üretir ve:
+  1) özetleri Kafka'daki traffic.metrics topic'ine yazar (karar servisi ve ClickHouse okur),
+  2) geliştirme sırasında görmek için ekrana da basar.
 
 Not: Spark sadece ANALİZ yapar; sinyal planı kararı ayrı karar servisinde verilir.
 """
@@ -16,8 +17,12 @@ from pyspark.sql.types import (
 
 BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP", "kafka:9092")
 TOPIC_RAW = os.getenv("TOPIC_RAW", "traffic.raw")
+TOPIC_METRICS = os.getenv("TOPIC_METRICS", "traffic.metrics")
 WINDOW_SECONDS = int(os.getenv("SPARK_WINDOW_SECONDS", "10"))
 WATERMARK_SECONDS = int(os.getenv("SPARK_WATERMARK_SECONDS", "30"))
+TRIGGER_SECONDS = int(os.getenv("SPARK_TRIGGER_SECONDS", "5"))
+CHECKPOINT_DIR = os.getenv("SPARK_CHECKPOINT_DIR", "/tmp/checkpoints")
+SHOW_CONSOLE = os.getenv("SPARK_CONSOLE", "true").lower() == "true"
 
 # traffic.raw mesajlarının şeması (docs/interfaces.md ile aynı olmalı)
 RAW_SCHEMA = StructType([
@@ -36,6 +41,11 @@ RAW_SCHEMA = StructType([
     StructField("waiting_s", DoubleType()),
     StructField("vehicle_count", IntegerType()),
 ])
+
+
+def to_ms(column):
+    """Timestamp sütununu milisaniye cinsinden sayıya çevirir."""
+    return (column.cast("double") * 1000).cast("long")
 
 
 def read_raw(spark):
@@ -85,6 +95,8 @@ def compute_metrics(parsed):
         "intersection_id",
         F.col("window.start").alias("window_start"),
         F.col("window.end").alias("window_end"),
+        to_ms(F.col("window.start")).alias("window_start_ms"),
+        to_ms(F.col("window.end")).alias("window_end_ms"),
         "avg_queue_m",
         "max_queue_m",
         "avg_waiting_s",
@@ -94,7 +106,7 @@ def compute_metrics(parsed):
         "record_count",
         "max_t_produce_ms",
         # Gecikme ölçümü için: Spark'ın bu satırı ürettiği an (ms)
-        (F.current_timestamp().cast("double") * 1000).cast("long").alias("t_spark_ms"),
+        to_ms(F.current_timestamp()).alias("t_spark_ms"),
     )
 
 
@@ -109,15 +121,38 @@ def main():
 
     metrics = compute_metrics(read_raw(spark))
 
-    query = (
-        metrics.drop("run_id", "max_t_produce_ms", "t_spark_ms")  # ekranda sığsın diye
-        .writeStream.format("console")
-        .option("truncate", "false")
+    # 1) Özetleri Kafka'ya yaz: key = kavşak ID, value = JSON
+    #    (okunabilir zaman sütunları yerine milisaniye alanları gönderilir)
+    kafka_columns = [c for c in metrics.columns if c not in ("window_start", "window_end")]
+    (
+        metrics.select(
+            F.col("intersection_id").alias("key"),
+            F.to_json(F.struct(*kafka_columns)).alias("value"),
+        )
+        .writeStream.format("kafka")
+        .option("kafka.bootstrap.servers", BOOTSTRAP)
+        .option("topic", TOPIC_METRICS)
+        .option("checkpointLocation", f"{CHECKPOINT_DIR}/metrics_kafka")
         .outputMode("update")
-        .trigger(processingTime="5 seconds")
+        .trigger(processingTime=f"{TRIGGER_SECONDS} seconds")
         .start()
     )
-    query.awaitTermination()
+
+    # 2) Geliştirme sırasında görmek için ekrana da bas
+    if SHOW_CONSOLE:
+        (
+            metrics.select(
+                "intersection_id", "window_start", "window_end",
+                "avg_queue_m", "max_queue_m", "avg_speed", "record_count",
+            )
+            .writeStream.format("console")
+            .option("truncate", "false")
+            .outputMode("update")
+            .trigger(processingTime=f"{TRIGGER_SECONDS} seconds")
+            .start()
+        )
+
+    spark.streams.awaitAnyTermination()
 
 
 if __name__ == "__main__":
