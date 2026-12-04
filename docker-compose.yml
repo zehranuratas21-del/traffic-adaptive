@@ -70,6 +70,9 @@ services:
   clickhouse:
     image: clickhouse/clickhouse-server:25.8
     container_name: clickhouse
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
     ports:
       - "${CLICKHOUSE_HTTP_PORT:-8123}:8123"
     environment:
