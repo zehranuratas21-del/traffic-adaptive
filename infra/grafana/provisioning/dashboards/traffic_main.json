@@ -1,0 +1,244 @@
+{
+  "uid": "traffic-main",
+  "title": "Trafik — Canlı Durum",
+  "tags": ["traffic"],
+  "timezone": "browser",
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "schemaVersion": 39,
+  "editable": true,
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Anlık kuyruk uzunluğu",
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 0 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT intersection_id, argMax(avg_queue_m, window_start) AS kuyruk FROM traffic.intersection_metrics FINAL WHERE $__timeFilter(window_start) GROUP BY intersection_id ORDER BY intersection_id"
+        }
+      ],
+      "options": {
+        "reduceOptions": { "values": true, "calcs": ["lastNotNull"] },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "${__data.fields.intersection_id}",
+          "unit": "lengthm",
+          "decimals": 1,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 40 },
+              { "color": "red", "value": 80 }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Aktif sinyal planı",
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 0 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT intersection_id AS `Kavşak`, argMax(active_program, event_ts) AS `Plan` FROM traffic.raw_events WHERE $__timeFilter(event_ts) GROUP BY intersection_id ORDER BY intersection_id"
+        }
+      ],
+      "options": { "showHeader": true, "cellHeight": "sm" },
+      "fieldConfig": {
+        "defaults": { "custom": { "align": "center" } },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Ortalama bekleme süresi",
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 0 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT intersection_id, argMax(avg_waiting_s, window_start) AS bekleme FROM traffic.intersection_metrics FINAL WHERE $__timeFilter(window_start) GROUP BY intersection_id ORDER BY intersection_id"
+        }
+      ],
+      "options": {
+        "reduceOptions": { "values": true, "calcs": ["lastNotNull"] },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "${__data.fields.intersection_id}",
+          "unit": "s",
+          "decimals": 0,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 60 },
+              { "color": "red", "value": 120 }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Kuyruk uzunluğu (10 sn ortalama)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 5 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT window_start AS time, intersection_id, avg_queue_m FROM traffic.intersection_metrics FINAL WHERE $__timeFilter(window_start) ORDER BY time"
+        }
+      ],
+      "transformations": [
+        { "id": "partitionByValues", "options": { "fields": ["intersection_id"], "keepFields": false } }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "${__field.labels.intersection_id}",
+          "unit": "lengthm",
+          "custom": { "lineWidth": 2, "fillOpacity": 10 }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Ortalama bekleme süresi",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 5 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT window_start AS time, intersection_id, avg_waiting_s FROM traffic.intersection_metrics FINAL WHERE $__timeFilter(window_start) ORDER BY time"
+        }
+      ],
+      "transformations": [
+        { "id": "partitionByValues", "options": { "fields": ["intersection_id"], "keepFields": false } }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "${__field.labels.intersection_id}",
+          "unit": "s",
+          "custom": { "lineWidth": 2, "fillOpacity": 10 }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Ortalama hız",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT window_start AS time, intersection_id, avg_speed FROM traffic.intersection_metrics FINAL WHERE $__timeFilter(window_start) ORDER BY time"
+        }
+      ],
+      "transformations": [
+        { "id": "partitionByValues", "options": { "fields": ["intersection_id"], "keepFields": false } }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "${__field.labels.intersection_id}",
+          "unit": "velocityms",
+          "custom": { "lineWidth": 2, "fillOpacity": 10 }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Pencere başına kayıt sayısı (veri sürekliliği)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT window_start AS time, intersection_id, record_count FROM traffic.intersection_metrics FINAL WHERE $__timeFilter(window_start) ORDER BY time"
+        }
+      ],
+      "transformations": [
+        { "id": "partitionByValues", "options": { "fields": ["intersection_id"], "keepFields": false } }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "${__field.labels.intersection_id}",
+          "min": 0,
+          "custom": { "lineWidth": 2, "fillOpacity": 0 }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      }
+    }
+  ]
+}
