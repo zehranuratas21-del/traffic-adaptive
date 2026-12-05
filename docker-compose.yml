@@ -64,6 +64,10 @@ services:
       TOPIC_METRICS: ${TOPIC_METRICS:-traffic.metrics}
       SPARK_WINDOW_SECONDS: ${SPARK_WINDOW_SECONDS:-10}
       SPARK_WATERMARK_SECONDS: ${SPARK_WATERMARK_SECONDS:-30}
+      CLICKHOUSE_HOST: ${CLICKHOUSE_HOST:-clickhouse}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-traffic}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-traffic}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-change_me}
     restart: unless-stopped
 
     # ---------- CLICKHOUSE: zaman serisi veritabanı ----------
