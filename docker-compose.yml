@@ -22,6 +22,10 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_RETENTION_HOURS: ${KAFKA_RETENTION_HOURS:-24}
+      KAFKA_HEAP_OPTS: "-Xmx512M -Xms512M"
+    mem_limit: 1g
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
       interval: 10s
@@ -64,13 +68,17 @@ services:
       TOPIC_METRICS: ${TOPIC_METRICS:-traffic.metrics}
       SPARK_WINDOW_SECONDS: ${SPARK_WINDOW_SECONDS:-10}
       SPARK_WATERMARK_SECONDS: ${SPARK_WATERMARK_SECONDS:-30}
+      SPARK_TRIGGER_SECONDS: ${SPARK_TRIGGER_SECONDS:-5}
+      SPARK_SHUFFLE_PARTITIONS: ${SPARK_SHUFFLE_PARTITIONS:-4}
+      SPARK_CONSOLE: ${SPARK_CONSOLE:-true}
       CLICKHOUSE_HOST: ${CLICKHOUSE_HOST:-clickhouse}
       CLICKHOUSE_DB: ${CLICKHOUSE_DB:-traffic}
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:-traffic}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-change_me}
+    mem_limit: 2g
     restart: unless-stopped
 
-    # ---------- CLICKHOUSE: zaman serisi veritabanı ----------
+  # ---------- CLICKHOUSE: zaman serisi veritabanı ----------
   clickhouse:
     image: clickhouse/clickhouse-server:25.8
     container_name: clickhouse
@@ -91,13 +99,16 @@ services:
       nofile:
         soft: 262144
         hard: 262144
+    mem_limit: 2g
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "clickhouse-client --user $$CLICKHOUSE_USER --password $$CLICKHOUSE_PASSWORD --query 'SELECT 1'"]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 20s
-    # ---------- GRAFANA: canlı dashboard ----------
+
+  # ---------- GRAFANA: canlı dashboard ----------
   grafana:
     image: grafana/grafana:12.4
     container_name: grafana
@@ -118,6 +129,9 @@ services:
     volumes:
       - grafana-data:/var/lib/grafana
       - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+    mem_limit: 512m
+    restart: unless-stopped
+
   # Kişi 1: sumo-runner, decision-service
 
 networks:

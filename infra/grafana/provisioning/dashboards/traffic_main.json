@@ -264,6 +264,98 @@
         "legend": { "displayMode": "list", "placement": "bottom" },
         "tooltip": { "mode": "multi" }
       }
+    },
+        {
+      "id": 9,
+      "type": "state-timeline",
+      "title": "Sinyal planı zaman çizelgesi",
+      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 29 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT applied_at AS time, intersection_id, program FROM traffic.signal_applied WHERE applied_at >= $__fromTime - INTERVAL 1 DAY AND applied_at <= $__toTime ORDER BY time"
+        }
+      ],
+      "transformations": [
+        { "id": "partitionByValues", "options": { "fields": ["intersection_id"], "keepFields": false } }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "${__field.labels.intersection_id}",
+          "color": { "mode": "palette-classic" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "rowHeight": 0.8,
+        "legend": { "showLegend": true, "displayMode": "list", "placement": "bottom" }
+      }
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Son plan kararları",
+      "gridPos": { "h": 8, "w": 16, "x": 0, "y": 35 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT decided_at AS `Zaman`, intersection_id AS `Kavşak`, old_program AS `Eski plan`, new_program AS `Yeni plan`, density_level AS `Yoğunluk`, reason AS `Gerekçe` FROM traffic.signal_decisions WHERE $__timeFilter(decided_at) ORDER BY decided_at DESC LIMIT 20"
+        }
+      ],
+      "options": { "showHeader": true, "cellHeight": "sm" },
+      "fieldConfig": { "defaults": {}, "overrides": [] }
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Uçtan uca gecikme (ölçüm → plan uygulandı)",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 35 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT quantile(0.5)(t_applied_ms - t_produce_ref_ms) / 1000 AS `p50`, quantile(0.95)(t_applied_ms - t_produce_ref_ms) / 1000 AS `p95`, max(t_applied_ms - t_produce_ref_ms) / 1000 AS `Maks` FROM traffic.signal_applied WHERE $__timeFilter(applied_at)"
+        }
+      ],
+      "options": {
+        "reduceOptions": { "values": false, "calcs": ["lastNotNull"] },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 2,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 5 },
+              { "color": "red", "value": 10 }
+            ]
+          }
+        },
+        "overrides": []
+      }
     }
   ]
 }

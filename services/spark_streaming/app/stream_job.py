@@ -108,6 +108,7 @@ def read_raw(spark):
         .option("kafka.bootstrap.servers", BOOTSTRAP)
         .option("subscribe", TOPIC_RAW)
         .option("startingOffsets", "latest")
+        .option("failOnDataLoss", "false")
         .load()
     )
     return raw.select(
