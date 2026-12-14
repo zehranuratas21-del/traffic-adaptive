@@ -1,2 +1,177 @@
-# traffic-adaptive
-Gerçek zamanlı adaptif trafik sinyal kontrol sistemi
+# Gerçek Zamanlı Büyük Veri Tabanlı Adaptif Trafik Sinyal Kontrol Sistemi
+
+Gerçek bir kentsel yol ağındaki bağlantılı sinyalize kavşakları SUMO ile simüle eden,
+trafik verisini Kafka ve Spark Structured Streaming ile gerçek zamanlı analiz eden ve
+yoğunluk eşikleri aşıldığında önceden tanımlı sinyal planlarından uygun olanı devreye
+alan prototip sistem. Makine öğrenmesi kullanılmaz; kontrol, ölçülebilir göstergelere
+dayalı eşik kurallarıyla yapılır. Sistem, sabit zamanlı kontrol ile karşılaştırmalı
+olarak değerlendirilir.
+
+## Mimari ve veri akışı
+
+```mermaid
+flowchart LR
+    OSM["OpenStreetMap<br/>gerçek yol ağı"] -->|netconvert| SUMO["sumo_runner<br/>SUMO + TraCI"]
+    SUMO -->|traffic.raw| K[("Apache Kafka")]
+    K -->|traffic.raw| SP["Spark Structured Streaming<br/>10 sn pencere"]
+    SP -->|traffic.metrics| K
+    K -->|traffic.metrics| DS["Karar servisi<br/>eşik + hysteresis"]
+    DS -->|signal.decisions| K
+    K -->|signal.decisions| SUMO
+    SUMO -->|signal.applied| K
+    K -->|"tüm topic'ler"| CH[("ClickHouse")]
+    SP -.->|stream_progress| CH
+    CH --> GF["Grafana<br/>canlı dashboard"]
+```
+
+1. **sumo_runner**, SUMO simülasyonunu TraCI ile adım adım çalıştırır; her saniye her kavşağın
+   kuyruk, bekleme, hız ve doluluk ölçümlerini `traffic.raw` topic'ine yazar.
+2. **Spark Structured Streaming**, bu akışı simülasyon zamanına göre 10 saniyelik pencerelerde
+   kavşak bazında özetler ve `traffic.metrics` topic'ine yazar.
+3. **Karar servisi** (Spark'tan ayrı bir servis) özetleri okur; yoğunluk düşük/orta/yüksek
+   seviyelerine göre ardışık pencere, hysteresis ve minimum kontrol aralığı kurallarını uygular
+   ve plan değişikliği kararını `signal.decisions` topic'ine yazar.
+4. **sumo_runner** kararı `traci.trafficlight.setProgram` ile uygular ve `signal.applied`'a bildirir.
+5. **ClickHouse** bütün topic'leri Kafka engine tabloları ile otomatik içe alır;
+   **Grafana** bu verileri canlı dashboard'da gösterir.
+
+Mesaj şemaları ve zaman kuralları: [`docs/interfaces.md`](docs/interfaces.md)
+
+## Kullanılan teknolojiler
+
+| Araç | Sürüm | Kullanım amacı |
+| --- | --- | --- |
+| SUMO + TraCI | 1.2x | Mikroskobik trafik simülasyonu, sinyal kontrolü |
+| OpenStreetMap | - | Gerçek yol geometrisi |
+| Apache Kafka (KRaft) | 4.1.2 | Gerçek zamanlı olay akışı |
+| Apache Spark Structured Streaming | 3.5.8 | Pencere tabanlı akış analizi |
+| ClickHouse | 25.8 | Analitik / zaman serisi saklama |
+| Grafana | 12.4 | Gerçek zamanlı dashboard |
+| Docker Compose | v2 | Servis orkestrasyonu |
+| Python | 3.12 | Servisler, test araçları, analiz |
+
+Üçüncü taraf Python kütüphaneleri: `confluent-kafka`, `python-dotenv`, `pyspark`,
+`pandas`, `matplotlib`. Grafana eklentisi: `grafana-clickhouse-datasource`.
+
+## Klasör yapısı
+
+```
+traffic-adaptive/
+├── docker-compose.yml        # tüm servisler
+├── .env.example              # tüm ayarlar (kopyalanıp .env yapılır)
+├── docs/                     # arayüz sözleşmesi, rapor notları
+├── infra/
+│   ├── clickhouse/init/      # tablo şemaları ve Kafka aktarımları (ilk açılışta çalışır)
+│   └── grafana/provisioning/ # veri kaynağı ve dashboard (otomatik yüklenir)
+├── services/
+│   └── spark_streaming/      # Spark işi + Dockerfile
+├── tools/                    # sahte veri üreticisi ve test araçları
+├── analysis/                 # deney sonuçlarını özetleyen script'ler
+└── results/                  # deney çıktıları (raw/ Git'e eklenmez)
+```
+
+## Gereksinimler
+
+- **Docker Desktop** (Windows'ta WSL 2 ile) ve Docker Compose v2
+- En az **8 GB RAM** (servislerin toplam bellek sınırı 5,5 GB)
+- **Python 3.12** (yalnızca test araçları ve analiz için; servisler Docker içinde çalışır)
+- İlk çalıştırmada imajları indirmek için internet bağlantısı
+
+## Kurulum ve çalıştırma
+
+```bash
+git clone <repo-adresi>
+cd traffic-adaptive
+
+# Ayar dosyasını oluştur (Windows PowerShell: Copy-Item .env.example .env)
+cp .env.example .env
+
+# Tüm sistemi tek komutla başlat
+docker compose up -d --build
+```
+
+İlk açılış birkaç dakika sürebilir. Servisler sırayla açılır:
+Kafka → topic'lerin oluşturulması → Spark ve ClickHouse → Grafana.
+
+```bash
+docker compose ps        # kafka ve clickhouse "healthy" olmalı
+```
+
+| Servis | Adres | Not |
+| --- | --- | --- |
+| Grafana | http://localhost:3000 | kullanıcı `admin`, şifre `.env` içindeki `GRAFANA_ADMIN_PASSWORD` |
+| ClickHouse (HTTP) | http://localhost:8123 | veritabanı `traffic` |
+| Kafka (bilgisayardan) | `localhost:9094` | Docker içinden `kafka:9092` |
+
+Dashboard: Grafana → **Dashboards → Trafik → Trafik — Canlı Durum**
+
+## Sahte veriyle deneme (SUMO olmadan)
+
+Sistemin altyapısını SUMO olmadan denemek için sahte kavşak verisi üretilebilir:
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
+python -m pip install -r tools/requirements.txt
+
+python tools/fake_producer.py        # 3 sahte kavşak (J1-J3) için saniyelik veri
+python tools/send_test_signals.py    # test amaçlı plan değişikliği mesajları
+```
+
+1-2 dakika içinde Grafana panelleri dolmaya başlar.
+
+## Simülasyon ve deneyler
+
+> Bu bölüm SUMO tarafı tamamlandığında güncellenecektir.
+
+Deney tasarımı: 3 senaryo (normal, ani talep artışı, şerit kapasite azalması) × 2 kontrol modu
+(sabit zamanlı, adaptif) × 3 rastgele tohum = 18 koşu. Her koşunun SUMO `tripinfo.xml` çıktısı
+`results/raw/<senaryo>_<mod>_s<seed>/` klasörüne yazılır.
+
+Sonuçları özetlemek için:
+
+```bash
+python -m pip install -r analysis/requirements.txt
+python analysis/summarize_runs.py --results-dir results/raw --out-dir results/summary
+```
+
+Çıktılar: `runs.csv` (koşu başına metrikler), `scenario_mode_stats.csv`
+(senaryo × mod ortalama ± std) ve `comparison.csv` (sabit → adaptif yüzde iyileşme).
+Sahte veriyle denemek için: `python analysis/summarize_runs.py --demo`
+
+## Ayarlar
+
+Tüm ayarlar `.env` dosyasındadır; kod içine gömülü ayar yoktur. Önemli olanlar:
+
+| Değişken | Varsayılan | Açıklama |
+| --- | --- | --- |
+| `TOPIC_RAW`, `TOPIC_METRICS`, `TOPIC_DECISIONS`, `TOPIC_APPLIED` | `traffic.raw` ... | Kafka topic adları |
+| `SPARK_WINDOW_SECONDS` | 10 | Spark pencere süresi (sn) |
+| `SPARK_WATERMARK_SECONDS` | 30 | Geç gelen veri toleransı (sn) |
+| `SPARK_TRIGGER_SECONDS` | 5 | Spark işlem turu aralığı (sn) |
+| `SPEED_FACTOR` | 1 | Simülasyon hızı (1 = gerçek zaman) |
+| `MODE` | adaptive | `fixed` veya `adaptive` |
+
+Not: ClickHouse'un Kafka aktarım tabloları (`infra/clickhouse/init/02_*.sql`, `04_*.sql`)
+topic adlarını SQL içinde kullanır; topic adı değiştirilirse bu dosyalar da güncellenmelidir.
+
+## Durdurma ve sıfırlama
+
+```bash
+docker compose down        # servisleri durdur (ClickHouse ve Grafana verisi korunur)
+docker compose down -v     # verileri de sil; bir sonraki açılışta tablolar yeniden oluşur
+```
+
+## Sorun giderme
+
+| Belirti | Çözüm |
+| --- | --- |
+| Grafana'da "Trafik" klasörü boş | `docker compose restart grafana` |
+| ClickHouse'ta Kafka tabloları yok | `docker compose down -v` ve `docker compose up -d` (init script'leri yalnızca boş veritabanında çalışır) |
+| Port kullanımda hatası | `.env` içinde `GRAFANA_PORT`, `CLICKHOUSE_HTTP_PORT` veya `KAFKA_HOST_PORT` değiştirilir |
+| Paneller "No data" | Veri üreticisinin çalıştığından ve zaman aralığının "Last 15 minutes" olduğundan emin olun |
+
+## Harita ve veri kaynağı
+
+Yol ağı © OpenStreetMap katkıcıları (ODbL lisansı). Trafik talebi sentetik olarak,
+tekrarlanabilir rastgele tohumlarla üretilmiştir.
