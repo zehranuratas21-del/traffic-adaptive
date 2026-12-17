@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Otomatik uretildi: sumo/network/gen_sumo_config.py. Elle duzenlemeyin. -->
+<additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">
+    <tlLogic id="cluster_2043023758_2161447954_9586504499_9586504500_#4more" type="static" programID="fixed" offset="0">
+        <phase duration="39" state="GGGgrrrGGggrr"/>
+        <phase duration="6" state="yyyyrrryyyyrr"/>
+        <phase duration="39" state="rrrrGGgrrrrGg"/>
+        <phase duration="6" state="rrrryyyrrrryy"/>
+    </tlLogic>
+    <tlLogic id="cluster_2043023758_2161447954_9586504499_9586504500_#4more" type="static" programID="main_priority" offset="0">
+        <phase duration="51" state="GGGgrrrGGggrr"/>
+        <phase duration="6" state="yyyyrrryyyyrr"/>
+        <phase duration="27" state="rrrrGGgrrrrGg"/>
+        <phase duration="6" state="rrrryyyrrrryy"/>
+    </tlLogic>
+    <tlLogic id="cluster_2043023758_2161447954_9586504499_9586504500_#4more" type="static" programID="side_priority" offset="0">
+        <phase duration="27" state="GGGgrrrGGggrr"/>
+        <phase duration="6" state="yyyyrrryyyyrr"/>
+        <phase duration="51" state="rrrrGGgrrrrGg"/>
+        <phase duration="6" state="rrrryyyrrrryy"/>
+    </tlLogic>
+    <tlLogic id="cluster_2043023758_2161447954_9586504499_9586504500_#4more" type="static" programID="long_cycle" offset="0">
+        <phase duration="58" state="GGGgrrrGGggrr"/>
+        <phase duration="6" state="yyyyrrryyyyrr"/>
+        <phase duration="58" state="rrrrGGgrrrrGg"/>
+        <phase duration="6" state="rrrryyyrrrryy"/>
+    </tlLogic>
+    <tlLogic id="cluster_1823532836_2161447957_2161447964_2161447965" type="static" programID="fixed" offset="0">
+        <phase duration="39" state="GGGggrrrrGGGggrrrr"/>
+        <phase duration="6" state="yyyyyrrrryyyyyrrrr"/>
+        <phase duration="39" state="rrrrrGGggrrrrrGGgg"/>
+        <phase duration="6" state="rrrrryyyyrrrrryyyy"/>
+    </tlLogic>
+    <tlLogic id="cluster_1823532836_2161447957_2161447964_2161447965" type="static" programID="main_priority" offset="0">
+        <phase duration="51" state="GGGggrrrrGGGggrrrr"/>
+        <phase duration="6" state="yyyyyrrrryyyyyrrrr"/>
+        <phase duration="27" state="rrrrrGGggrrrrrGGgg"/>
+        <phase duration="6" state="rrrrryyyyrrrrryyyy"/>
+    </tlLogic>
+    <tlLogic id="cluster_1823532836_2161447957_2161447964_2161447965" type="static" programID="side_priority" offset="0">
+        <phase duration="27" state="GGGggrrrrGGGggrrrr"/>
+        <phase duration="6" state="yyyyyrrrryyyyyrrrr"/>
+        <phase duration="51" state="rrrrrGGggrrrrrGGgg"/>
+        <phase duration="6" state="rrrrryyyyrrrrryyyy"/>
+    </tlLogic>
+    <tlLogic id="cluster_1823532836_2161447957_2161447964_2161447965" type="static" programID="long_cycle" offset="0">
+        <phase duration="58" state="GGGggrrrrGGGggrrrr"/>
+        <phase duration="6" state="yyyyyrrrryyyyyrrrr"/>
+        <phase duration="58" state="rrrrrGGggrrrrrGGgg"/>
+        <phase duration="6" state="rrrrryyyyrrrrryyyy"/>
+    </tlLogic>
+    <tlLogic id="cluster_2161448000_2161448007_9659409456_9659409457" type="static" programID="fixed" offset="0">
+        <phase duration="42" state="GGGggrrrrGGGggrrrr"/>
+        <phase duration="3" state="yyyyyrrrryyyyyrrrr"/>
+        <phase duration="42" state="rrrrrGGggrrrrrGGgg"/>
+        <phase duration="3" state="rrrrryyyyrrrrryyyy"/>
+    </tlLogic>
+    <tlLogic id="cluster_2161448000_2161448007_9659409456_9659409457" type="static" programID="main_priority" offset="0">
+        <phase duration="55" state="GGGggrrrrGGGggrrrr"/>
+        <phase duration="3" state="yyyyyrrrryyyyyrrrr"/>
+        <phase duration="29" state="rrrrrGGggrrrrrGGgg"/>
+        <phase duration="3" state="rrrrryyyyrrrrryyyy"/>
+    </tlLogic>
+    <tlLogic id="cluster_2161448000_2161448007_9659409456_9659409457" type="static" programID="side_priority" offset="0">
+        <phase duration="29" state="GGGggrrrrGGGggrrrr"/>
+        <phase duration="3" state="yyyyyrrrryyyyyrrrr"/>
+        <phase duration="55" state="rrrrrGGggrrrrrGGgg"/>
+        <phase duration="3" state="rrrrryyyyrrrrryyyy"/>
+    </tlLogic>
+    <tlLogic id="cluster_2161448000_2161448007_9659409456_9659409457" type="static" programID="long_cycle" offset="0">
+        <phase duration="63" state="GGGggrrrrGGGggrrrr"/>
+        <phase duration="3" state="yyyyyrrrryyyyyrrrr"/>
+        <phase duration="63" state="rrrrrGGggrrrrrGGgg"/>
+        <phase duration="3" state="rrrrryyyyrrrrryyyy"/>
+    </tlLogic>
+</additional>
