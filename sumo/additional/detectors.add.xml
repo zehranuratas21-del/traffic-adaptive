@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Otomatik uretildi: sumo/network/gen_sumo_config.py. Elle duzenlemeyin. -->
+<additional xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/additional_file.xsd">
+    <!-- J1 : cluster_2043023758_2161447954_9586504499_9586504500_#4more -->
+    <laneAreaDetector id="e2_J1_206145855#2_0" lanes="206145855#2-AddedOnRampEdge_1 206145855#2_0" pos="25.71" endPos="30.59" period="1" file="NUL"/>
+    <laneAreaDetector id="e2_J1_206145855#2_1" lanes="206145855#2-AddedOnRampEdge_2 206145855#2_1" pos="25.71" endPos="30.59" period="1" file="NUL"/>
+    <laneAreaDetector id="e2_J1_193786250#0_0" lane="193786250#0_0" pos="229.45" endPos="329.45" period="1" file="NUL"/>
+    <laneAreaDetector id="e2_J1_193786250#0_1" lane="193786250#0_1" pos="229.45" endPos="329.45" period="1" file="NUL"/>
+    <laneAreaDetector id="e2_J1_206422734#11_0" lane="206422734#11_0" pos="0" endPos="17.63" period="1" file="NUL"/>
+    <laneAreaDetector id="e2_J1_-206422736#2_0" lane="-206422736#2_0" pos="0" endPos="20.54" period="1" file="NUL"/>
+    <!-- J2 : cluster_1823532836_2161447957_2161447964_2161447965 -->
+    <laneAreaDetector id="e2_J2_228663719#7_0" lanes="228663719#5_0 228663719#7_0" pos="25.23" endPos="39.04" period="1" file="NUL"/>
+    <laneAreaDetector id="e2_J2_228663719#7_1" lane="228663719#7_1" pos="0" endPos="39.04" period="1" file="NUL"/>
+    <laneAreaDetector id="e2_J2_193786250#6_0" lane="193786250#6_0" pos="0" endPos="26.64" period="1" file="NUL"/>
+    <laneAreaDetector id="e2_J2_193786250#6_1" lanes="193786250#4_1 193786250#6_1" pos="5.44" endPos="26.64" period="1" file="NUL"/>
+    <laneAreaDetector id="e2_J2_1154015686#3_0" lane="1154015686#3_0" pos="1.4" endPos="101.39" period="1" file="NUL"/>
+    <laneAreaDetector id="e2_J2_206145868#6_0" lanes="206145868#4_0 206145868#5_1 206145868#6_0" pos="20.69" endPos="36.94" period="1" file="NUL"/>
+    <!-- J3 : cluster_2161448000_2161448007_9659409456_9659409457 -->
+    <laneAreaDetector id="e2_J3_228663719#0_0" lane="228663719#0_0" pos="249.63" endPos="349.63" period="1" file="NUL"/>
+    <laneAreaDetector id="e2_J3_228663719#0_1" lane="228663719#0_1" pos="249.63" endPos="349.63" period="1" file="NUL"/>
+    <laneAreaDetector id="e2_J3_171298028#5_0" lane="171298028#5_0" pos="0" endPos="33.65" period="1" file="NUL"/>
+    <laneAreaDetector id="e2_J3_171298028#5_1" lanes="171298028#3_1 171298028#4_1 171298028#5_1" pos="14.09" endPos="33.65" period="1" file="NUL"/>
+    <laneAreaDetector id="e2_J3_206145951#0_0" lane="206145951#0_0" pos="0" endPos="59.67" period="1" file="NUL"/>
+    <laneAreaDetector id="e2_J3_-228516547#1_0" lane="-228516547#1_0" pos="0" endPos="49.84" period="1" file="NUL"/>
+</additional>

@@ -1,0 +1,77 @@
+# Otomatik uretildi: python3 sumo/network/gen_sumo_config.py (elle duzenlemeyin)
+network:
+  net_file: "sumo/network/net.net.xml"
+  additional_files:
+    - "sumo/additional/detectors.add.xml"
+    - "sumo/additional/tls_programs.add.xml"
+default_program: fixed
+programs: [fixed, main_priority, side_priority, long_cycle]
+generator:
+  main_axis_deg: 90
+  detector_length_m: 100
+  priority_share: 0.65
+  long_cycle_factor: 1.5
+intersections:
+  J1:
+    tls_id: "cluster_2043023758_2161447954_9586504499_9586504500_#4more"
+    x: 335.1
+    y: 419.6
+    approaches:
+      main:
+        - {edge: "193786250#0", bearing: 91}
+        - {edge: "206145855#2", bearing: 266}
+      side:
+        - {edge: "-206422736#2", bearing: 172}
+        - {edge: "206422734#11", bearing: 359}
+    detectors:
+      main:
+        - "e2_J1_206145855#2_0"
+        - "e2_J1_206145855#2_1"
+        - "e2_J1_193786250#0_0"
+        - "e2_J1_193786250#0_1"
+      side:
+        - "e2_J1_206422734#11_0"
+        - "e2_J1_-206422736#2_0"
+    cycle_s: {fixed: 90, main_priority: 90, side_priority: 90, long_cycle: 128}
+  J2:
+    tls_id: "cluster_1823532836_2161447957_2161447964_2161447965"
+    x: 534.5
+    y: 434.9
+    approaches:
+      main:
+        - {edge: "193786250#6", bearing: 81}
+        - {edge: "228663719#7", bearing: 259}
+      side:
+        - {edge: "1154015686#3", bearing: 333}
+        - {edge: "206145868#6", bearing: 158}
+    detectors:
+      main:
+        - "e2_J2_228663719#7_0"
+        - "e2_J2_228663719#7_1"
+        - "e2_J2_193786250#6_0"
+        - "e2_J2_193786250#6_1"
+      side:
+        - "e2_J2_1154015686#3_0"
+        - "e2_J2_206145868#6_0"
+    cycle_s: {fixed: 90, main_priority: 90, side_priority: 90, long_cycle: 128}
+  J3:
+    tls_id: "cluster_2161448000_2161448007_9659409456_9659409457"
+    x: 960.7
+    y: 510.8
+    approaches:
+      main:
+        - {edge: "171298028#5", bearing: 90}
+        - {edge: "228663719#0", bearing: 271}
+      side:
+        - {edge: "-228516547#1", bearing: 177}
+        - {edge: "206145951#0", bearing: 357}
+    detectors:
+      main:
+        - "e2_J3_228663719#0_0"
+        - "e2_J3_228663719#0_1"
+        - "e2_J3_171298028#5_0"
+        - "e2_J3_171298028#5_1"
+      side:
+        - "e2_J3_206145951#0_0"
+        - "e2_J3_-228516547#1_0"
+    cycle_s: {fixed: 90, main_priority: 90, side_priority: 90, long_cycle: 132}
