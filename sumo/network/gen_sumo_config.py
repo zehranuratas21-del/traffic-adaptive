@@ -25,6 +25,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 PROGRAMS = ["fixed", "main_priority", "side_priority", "long_cycle"]
+WRITE_ORDER = ["main_priority", "side_priority", "long_cycle", "fixed"]  # son yuklenen program baslangicta aktif olur
 
 
 def fmt(x):
@@ -238,7 +239,7 @@ def main():
         kinds = [classify(s, main_links, side_links, permanent) for _, s in t["phases"]]
         progs, warn = make_programs(t["phases"], kinds, a.priority_share, a.long_factor, a.min_green)
 
-        for name in PROGRAMS:
+        for name in WRITE_ORDER:
             tls_xml.append('    <tlLogic id=%s type=%s programID=%s offset=%s>' % (q(tid), q(t["type"]), q(name), q(t["offset"])))
             for d, s in progs[name]:
                 tls_xml.append('        <phase duration=%s state=%s/>' % (q(fmt(d)), q(s)))
@@ -338,6 +339,9 @@ def run_check(root, a, jmap, detectors):
     try:
         for jid, tid in jmap.items():
             have = {l.programID for l in traci.trafficlight.getAllProgramLogics(tid)}
+            if traci.trafficlight.getProgram(tid) != "fixed":
+                print("  [HATA] %s: baslangic programi fixed degil" % jid)
+                ok = False
             for p in PROGRAMS:
                 if p not in have:
                     print("  [HATA] %s: '%s' programi yuklenmedi" % (jid, p))

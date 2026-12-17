@@ -1,0 +1,13 @@
+# Surge senaryosu: ana yon talebi 900. sn'den itibaren x2, yan sokaklar normal ile ayni.
+name: surge
+duration_s: 3600
+defaults: {backward_m: 400, forward_m: 400}
+flows:
+  - {name: main_eastbound, edge: "193786250#0", profile: [[0, 900, 650], [900, 3600, 1300]], backward_m: 0, forward_m: 3000}
+  - {name: main_westbound, edge: "228663719#0", profile: [[0, 900, 650], [900, 3600, 1300]], backward_m: 0, forward_m: 3000}
+  - {name: j1_side_north, edge: "206422734#11", vph: 150}
+  - {name: j1_side_south, edge: "-206422736#2", vph: 100}
+  - {name: j2_side_north, edge: "1154015686#3", vph: 250}
+  - {name: j2_side_south, edge: "206145868#6", vph: 250}
+  - {name: j3_side_north, edge: "206145951#0", vph: 150}
+  - {name: j3_side_south, edge: "-228516547#1", vph: 150}
