@@ -1,0 +1,13 @@
+run_id,scenario,mode,seed,vehicles,mean_duration_s,mean_waiting_s,mean_timeloss_s,p95_timeloss_s,decisions
+normal_fixed_s1,normal,fixed,1,2243,116.14,32.03,50.0,99.27,0
+normal_adaptive_s1,normal,adaptive,1,2247,106.84,23.59,40.59,81.98,13
+normal_fixed_s2,normal,fixed,2,2255,116.67,32.15,50.28,98.99,0
+normal_adaptive_s2,normal,adaptive,2,2259,104.29,21.13,37.76,72.9,9
+normal_fixed_s3,normal,fixed,3,2213,116.91,32.57,50.67,99.67,0
+normal_adaptive_s3,normal,adaptive,3,2224,105.57,22.16,39.31,75.04,12
+surge_fixed_s1,surge,fixed,1,3122,134.03,42.08,64.98,116.4,0
+surge_adaptive_s1,surge,adaptive,1,3146,115.87,26.36,46.75,82.36,0
+surge_fixed_s2,surge,fixed,2,3204,134.1,41.85,64.72,114.49,0
+surge_adaptive_s2,surge,adaptive,2,3215,115.31,25.9,45.84,79.05,5
+surge_fixed_s3,surge,fixed,3,3129,132.6,41.1,63.38,109.52,0
+surge_adaptive_s3,surge,adaptive,3,3136,115.97,26.77,46.67,80.36,5

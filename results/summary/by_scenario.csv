@@ -1,0 +1,5 @@
+scenario,mode,seeds,mean_duration_s,mean_waiting_s,mean_timeloss_s,p95_timeloss_s,timeloss_sd_s
+normal,fixed,3,116.58,32.25,50.32,99.31,0.27
+normal,adaptive,3,105.57,22.29,39.22,76.64,1.15
+surge,fixed,3,133.58,41.68,64.36,113.47,0.7
+surge,adaptive,3,115.72,26.34,46.42,80.59,0.41
