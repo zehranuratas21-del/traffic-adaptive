@@ -1,0 +1,16 @@
+# Serit dusmesi: J2-J3 arasinda J3'e yaklasan 3 kenarin (114 m) sag seridi 1200-2400. sn arasi kapali.
+# Dogu yonu talebi 1000 vph (normal 650): tek seridin kapasitesini sikistirmak icin kalibre edildi (bkz. experiments/scan_lane_drop.py).
+name: lane_drop
+duration_s: 3600
+defaults: {backward_m: 400, forward_m: 400}
+lane_closures:
+  - {edges: ["171298028#3", "171298028#4", "171298028#5"], lane: 0, begin: 1200, end: 2400}
+flows:
+  - {name: main_eastbound, edge: "193786250#0", vph: 1000, backward_m: 0, forward_m: 3000}
+  - {name: main_westbound, edge: "228663719#0", vph: 650, backward_m: 0, forward_m: 3000}
+  - {name: j1_side_north, edge: "206422734#11", vph: 150}
+  - {name: j1_side_south, edge: "-206422736#2", vph: 100}
+  - {name: j2_side_north, edge: "1154015686#3", vph: 250}
+  - {name: j2_side_south, edge: "206145868#6", vph: 250}
+  - {name: j3_side_north, edge: "206145951#0", vph: 150}
+  - {name: j3_side_south, edge: "-228516547#1", vph: 150}

@@ -114,6 +114,7 @@ def summarize(scns, modes, seeds):
     print("\n%-10s %-9s %5s %9s %11s %10s %8s" % ("senaryo", "mod", "seed#", "sure(sn)", "bekleme(sn)", "kayip(sn)", "p95"))
     for scn in scns:
         base = None
+        by_mode = {}
         for mode in modes:
             g = [r for r in rows if r["scenario"] == scn and r["mode"] == mode]
             if not g:
@@ -124,11 +125,16 @@ def summarize(scns, modes, seeds):
                             **{k: round(v, 2) for k, v in m.items()}))
             print("%-10s %-9s %5d %9.1f %11.1f %10.1f %8.1f" % (scn, mode, len(g), m["mean_duration_s"],
                                                               m["mean_waiting_s"], m["mean_timeloss_s"], m["p95_timeloss_s"]))
+            by_mode[mode] = m
             if mode == "fixed":
                 base = m
             elif base:
                 print("%-10s %-9s %5s %8.0f%% %10.0f%% %9.0f%% %7.0f%%" % (
                     "", "(fark)", "", *[100.0 * (m[k] - base[k]) / base[k] for k in metrics]))
+        if "adaptive" in by_mode and "main_priority" in by_mode:
+            ad, mp = by_mode["adaptive"], by_mode["main_priority"]
+            print("%-10s %-9s %5s %8.0f%% %10.0f%% %9.0f%% %7.0f%%" % (
+                "", "ad/mp", "", *[100.0 * (ad[k] - mp[k]) / mp[k] for k in metrics]))
     with open(SUMMARY / "by_scenario.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, ["scenario", "mode", "seeds", "mean_duration_s", "mean_waiting_s", "mean_timeloss_s",
                                "p95_timeloss_s", "timeloss_sd_s"])
@@ -141,7 +147,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--scenarios", nargs="+")
     ap.add_argument("--seeds", nargs="+", type=int, default=[1, 2, 3])
-    ap.add_argument("--modes", nargs="+", default=["fixed", "adaptive"])
+    ap.add_argument("--modes", nargs="+", default=["fixed", "adaptive", "main_priority"],
+                    help="fixed, adaptive, main_priority (sabit), side_priority, long_cycle")
     ap.add_argument("--speed", default="30", help="SPEED_FACTOR (0 = en hizli)")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--only-summary", action="store_true")

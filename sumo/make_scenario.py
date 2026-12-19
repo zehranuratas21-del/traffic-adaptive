@@ -35,12 +35,13 @@ def ang(a, b):
 class Net:
     def __init__(self, path):
         root = ET.parse(path).getroot()
-        self.length, self.shape = {}, {}
+        self.length, self.shape, self.nlanes = {}, {}, {}
         for e in root.iter("edge"):
             if e.get("function") == "internal":
                 continue
             ln = e.find("lane")
             self.length[e.get("id")] = float(ln.get("length"))
+            self.nlanes[e.get("id")] = len(e.findall("lane"))
             self.shape[e.get("id")] = [tuple(map(float, p.split(",")[:2])) for p in ln.get("shape").split()]
         self.succ, self.pred = {}, {}
         for c in root.iter("connection"):
@@ -146,6 +147,27 @@ def main():
         if total < 150:
             print("   UYARI: rota cok kisa; backward_m / forward_m artirin")
     vehicles.sort()
+    addl = "additional/detectors.add.xml,additional/tls_programs.add.xml"
+    closures = cfg.get("lane_closures") or []
+    if closures:
+        out_l = ['<?xml version="1.0" encoding="UTF-8"?>',
+                 "<!-- Otomatik uretildi: sumo/make_scenario.py %s (lane_closures) -->" % a.scenario, "<additional>"]
+        for ci, c in enumerate(closures):
+            for e in c["edges"]:
+                if e not in net.length:
+                    sys.exit("HATA: lane_closures kenari agda yok: %s" % e)
+                if not 0 <= int(c["lane"]) < net.nlanes[e]:
+                    sys.exit("HATA: %s kenarinda %s numarali serit yok" % (e, c["lane"]))
+                out_l.append('    <rerouter id="close%d_%s" edges="%s">' % (ci, e, e))
+                out_l.append('        <interval begin="%g" end="%g">' % (c["begin"], c["end"]))
+                out_l.append('            <closingLaneReroute id="%s_%d" disallow="all"/>' % (e, int(c["lane"])))
+                out_l.append("        </interval>")
+                out_l.append("    </rerouter>")
+        out_l.append("</additional>")
+        cl_file = root / "sumo" / "additional" / ("%s.closures.add.xml" % name)
+        cl_file.write_text("\n".join(out_l) + "\n", encoding="utf-8")
+        addl += ",additional/%s.closures.add.xml" % name
+        print("\nSerit kapatma: %s (%d kural)" % (cl_file, len(closures)))
 
     rdir = root / "sumo" / "routes"
     rdir.mkdir(parents=True, exist_ok=True)
@@ -167,7 +189,7 @@ def main():
     <input>
         <net-file value="network/net.net.xml"/>
         <route-files value="routes/%s_s%d.rou.xml"/>
-        <additional-files value="additional/detectors.add.xml,additional/tls_programs.add.xml"/>
+        <additional-files value="%s"/>
     </input>
     <time>
         <begin value="0"/>
@@ -181,7 +203,7 @@ def main():
         <no-warnings value="true"/>
     </report>
 </configuration>
-""" % (name, a.seed, dur), encoding="utf-8")
+""" % (name, a.seed, addl, dur), encoding="utf-8")
     print("\nYazildi:\n  %s  (%d arac)\n  %s" % (rou, len(vehicles), scfg))
 
     if a.run:

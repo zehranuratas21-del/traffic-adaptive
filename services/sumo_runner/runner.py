@@ -104,8 +104,9 @@ def main():
     scenario = env("SCENARIO", required=True)
     seed = int(env("SEED", "1"))
     mode = env("MODE", "fixed")
-    if mode not in ("fixed", "adaptive"):
-        sys.exit("HATA: MODE fixed veya adaptive olmali")
+    static_progs = ("main_priority", "side_priority", "long_cycle")
+    if mode not in ("fixed", "adaptive") + static_progs:
+        sys.exit("HATA: MODE fixed, adaptive veya sabit program adi (%s) olmali" % ", ".join(static_progs))
     speed_factor = float(env("SPEED_FACTOR", "1"))
     run_id = "%s_%s_s%d" % (scenario, mode, seed)
     topics = {"raw": env("TOPIC_RAW", "traffic.raw"), "decisions": env("TOPIC_DECISIONS", "signal.decisions"),
@@ -132,6 +133,9 @@ def main():
     for jid, c in inter.items():
         lane = traci.lanearea.getLaneID(c["detectors"]["main"][0])
         free[jid] = traci.lane.getMaxSpeed(lane)
+    if mode in static_progs:                  # karar vermeyen, tum kosu boyunca ayni programi kullanan taban
+        for c in inter.values():
+            traci.trafficlight.setProgram(c["tls_id"], mode)
     print("[runner] run_id=%s kafka=%s speed_factor=%g sure=%gs" % (run_id, bus.enabled, speed_factor, max_sim), flush=True)
 
     n_dec = 0

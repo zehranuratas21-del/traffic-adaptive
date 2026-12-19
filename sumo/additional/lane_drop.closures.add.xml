@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Otomatik uretildi: sumo/make_scenario.py config/scenarios/lane_drop.yaml (lane_closures) -->
+<additional>
+    <rerouter id="close0_171298028#3" edges="171298028#3">
+        <interval begin="1200" end="2400">
+            <closingLaneReroute id="171298028#3_0" disallow="all"/>
+        </interval>
+    </rerouter>
+    <rerouter id="close0_171298028#4" edges="171298028#4">
+        <interval begin="1200" end="2400">
+            <closingLaneReroute id="171298028#4_0" disallow="all"/>
+        </interval>
+    </rerouter>
+    <rerouter id="close0_171298028#5" edges="171298028#5">
+        <interval begin="1200" end="2400">
+            <closingLaneReroute id="171298028#5_0" disallow="all"/>
+        </interval>
+    </rerouter>
+</additional>
