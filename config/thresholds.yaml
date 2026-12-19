@@ -1,0 +1,12 @@
+# Karar servisi esikleri. Birim: dedektorlerin gordugu DURAN ARAC sayisi (kavsak basina, pencere ortalamasi).
+# Gercek veriye gore ayarlanir (bkz. docs/threshold.md). Kodda gomulu esik yok.
+window_s: 10                 # pencere uzunlugu (olay zamani, sn)
+consecutive_windows: 3       # sabitten baska plana gecmek icin ayni hedefin ust uste kac pencere surmesi gerekir
+consecutive_windows_to_fixed: 9  # sabit programa DONMEK icin gereken pencere (9 x 10 sn = 1 sinyal dongusu)
+min_interval_s: 120          # ayni kavsakta iki plan degisikligi arasi en az sure (sim sn)
+density:
+  high_on: 10                # toplam duran arac >= bu -> yuksek yogunluk
+  high_off: 6                # yuksekten cikmak icin toplam < bu (histerezis)
+  low_on: 3                  # toplam <= bu -> dusuk yogunluk (sabit programa don)
+direction_ratio: 1.5         # bir yon digerinin en az bu kati duran araca sahipse o yone oncelik
+min_halting_for_direction: 4 # oncelik verilecek yonde en az bu kadar duran arac olmali
