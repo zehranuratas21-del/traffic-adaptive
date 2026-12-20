@@ -42,9 +42,9 @@ Bu üç kural birlikte planın bir yönden diğerine sürekli gidip gelmesini (f
 
 ### Bu değerler nasıl seçildi
 
-İlk sürümde (`consecutive_windows: 3`, asgari aralık 60 sn, `fixed`'e dönüş için ayrı kural yok) `normal` senaryosunda tek seed ile **84 karar** verildi ve ortalama zaman kaybı 53,4 sn oldu. Plan sürekli main ↔ fixed arasında gidip geliyordu. `fixed`'e dönüş için 9 pencere ve 120 sn asgari aralık eklenince karar sayısı **5**'e, zaman kaybı **46,8 sn**'ye indi.
+İlk sürümde (`consecutive_windows: 3`, asgari aralık 60 sn, `fixed`'e dönüş için ayrı kural yok) `surge` senaryosunda tek seed (seed 1) ile **84 karar** verildi ve ortalama zaman kaybı 53,4 sn oldu. Plan sürekli main ↔ fixed arasında gidip geliyordu. `fixed`'e dönüş için 9 pencere ve 120 sn asgari aralık eklenince karar sayısı **5**'e, zaman kaybı **46,8 sn**'ye indi.
 
-Sınırlılık: bu ayar `normal` senaryosunun tek bir seed'i ile yapılmıştır, yani ayar ve değerlendirme aynı senaryoda yapılmıştır. Diğer senaryolar (`surge`, `lane_drop`, `direction_shift`) ve seed 2–3 ayrıca ayar yapılmadan koşturulmuştur.
+Sınırlılık: bu ayar `surge` senaryosunun tek bir seed'i ile yapılmıştır, yani ayar ve değerlendirme aynı senaryoda yapılmıştır. Diğer senaryolar (`normal`, `lane_drop`, `direction_shift`) ve seed 2–3 ayrıca ayar yapılmadan koşturulmuştur.
 
 ## 5. Sonuçlar (3 seed ortalaması, zaman kaybı sn)
 
