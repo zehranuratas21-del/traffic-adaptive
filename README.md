@@ -182,6 +182,9 @@ docker compose down -v     # verileri de sil; bir sonraki açılışta tablolar 
 | ClickHouse'ta Kafka tabloları yok | `docker compose down -v` ve `docker compose up -d` (init script'leri yalnızca boş veritabanında çalışır) |
 | Port kullanımda hatası | `.env` içinde `GRAFANA_PORT`, `CLICKHOUSE_HTTP_PORT` veya `KAFKA_HOST_PORT` değiştirilir |
 | Paneller "No data" | Veri üreticisinin çalıştığından ve zaman aralığının "Last 15 minutes" olduğundan emin olun |
+| Deney koşularında (`experiments/run_all.py`) kararlar iki kez uygulanıyor | `run_all.py` her koşu için kendi karar servisini başlatır. Önce `docker compose stop decision-service sumo-runner` çalıştırın; Kafka, Spark, ClickHouse ve Grafana açık kalsın |
+| "Uçtan uca gecikme" paneli boş ya da negatif | `signal.applied` mesajında duvar saati alanı `t_applied_ms` yoksa ClickHouse 0 yazar. Bu alanı gönderen runner sürümüyle yeni bir koşu yapın |
+| `SPEED_FACTOR > 1` iken bazı kararlar tabloda görünmüyor | Olay zamanı gerçek saatin ilerisine geçer. Grafana'da zaman aralığının bitişini ileri alın (ör. `now+30m`) ya da `SPEED_FACTOR=1` kullanın |
 
 ## Harita ve veri kaynağı
 

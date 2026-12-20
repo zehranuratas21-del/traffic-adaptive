@@ -287,7 +287,19 @@
       "fieldConfig": {
         "defaults": {
           "displayName": "${__field.labels.intersection_id}",
-          "color": { "mode": "palette-classic" }
+                    "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "#9aa0a6", "value": null } ] },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "fixed":         { "index": 0, "text": "fixed",         "color": "#9aa0a6" },
+                "main_priority": { "index": 1, "text": "main_priority", "color": "#f9ab00" },
+                "side_priority": { "index": 2, "text": "side_priority", "color": "#1a73e8" },
+                "long_cycle":    { "index": 3, "text": "long_cycle",    "color": "#a142f4" }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -330,7 +342,7 @@
           "editorType": "sql",
           "format": 1,
           "queryType": "table",
-          "rawSql": "SELECT quantile(0.5)(t_applied_ms - t_produce_ref_ms) / 1000 AS `p50`, quantile(0.95)(t_applied_ms - t_produce_ref_ms) / 1000 AS `p95`, max(t_applied_ms - t_produce_ref_ms) / 1000 AS `Maks` FROM traffic.signal_applied WHERE $__timeFilter(applied_at)"
+          "rawSql": "SELECT quantile(0.5)(t_applied_ms - t_produce_ref_ms) / 1000 AS `p50`, quantile(0.95)(t_applied_ms - t_produce_ref_ms) / 1000 AS `p95`, max(t_applied_ms - t_produce_ref_ms) / 1000 AS `Maks` FROM traffic.signal_applied WHERE $__timeFilter(applied_at) AND t_applied_ms > 0 HAVING count() > 0"
         }
       ],
       "options": {
@@ -354,6 +366,28 @@
             ]
           }
         },
+        "overrides": []
+      }
+    },
+        {
+      "id": 12,
+      "type": "table",
+      "title": "Gecikme dökümü (aşama aşama)",
+      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 43 },
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT * FROM (SELECT '1. Üretim → Spark' AS `Aşama`, round(quantile(0.5)(t_spark_ms - max_t_produce_ms) / 1000, 3) AS `p50 (sn)`, round(quantile(0.95)(t_spark_ms - max_t_produce_ms) / 1000, 3) AS `p95 (sn)`, round(max(t_spark_ms - max_t_produce_ms) / 1000, 3) AS `Maks (sn)`, count() AS `Örnek` FROM traffic.intersection_metrics FINAL WHERE $__timeFilter(window_start) AND max_t_produce_ms > 0 HAVING count() > 0 UNION ALL SELECT '2. Ölçüm → Karar', round(quantile(0.5)(t_decision_ms - t_produce_ref_ms) / 1000, 3), round(quantile(0.95)(t_decision_ms - t_produce_ref_ms) / 1000, 3), round(max(t_decision_ms - t_produce_ref_ms) / 1000, 3), count() FROM traffic.signal_decisions WHERE $__timeFilter(decided_at) AND t_produce_ref_ms > 0 HAVING count() > 0 UNION ALL SELECT '3. Karar → Uygulama', round(quantile(0.5)(t_applied_ms - t_decision_ms) / 1000, 3), round(quantile(0.95)(t_applied_ms - t_decision_ms) / 1000, 3), round(max(t_applied_ms - t_decision_ms) / 1000, 3), count() FROM traffic.signal_applied WHERE $__timeFilter(applied_at) AND t_applied_ms > 0 HAVING count() > 0) ORDER BY `Aşama`"
+        }
+      ],
+      "options": { "showHeader": true, "cellHeight": "sm" },
+      "fieldConfig": {
+        "defaults": { "custom": { "align": "center" } },
         "overrides": []
       }
     }
