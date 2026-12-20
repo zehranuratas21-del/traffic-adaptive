@@ -1,0 +1,14 @@
+# Yon degisimi: ilk 1800 sn ana yon baskin (normal ile ayni); sonraki 1800 sn ana yon talebi 650->350,
+# yan yollar x2.2. Toplam talep yaklasik sabit; baskin yon degisir. Sabit main_priority icin zor, adaptif icin uygun.
+name: direction_shift
+duration_s: 3600
+defaults: {backward_m: 400, forward_m: 400}
+flows:
+  - {name: main_eastbound, edge: "193786250#0", profile: [[0, 1800, 650], [1800, 3600, 350]], backward_m: 0, forward_m: 3000}
+  - {name: main_westbound, edge: "228663719#0", profile: [[0, 1800, 650], [1800, 3600, 350]], backward_m: 0, forward_m: 3000}
+  - {name: j1_side_north, edge: "206422734#11", profile: [[0, 1800, 150], [1800, 3600, 450]]}
+  - {name: j1_side_south, edge: "-206422736#2", profile: [[0, 1800, 100], [1800, 3600, 300]]}
+  - {name: j2_side_north, edge: "1154015686#3", profile: [[0, 1800, 250], [1800, 3600, 750]]}
+  - {name: j2_side_south, edge: "206145868#6", profile: [[0, 1800, 250], [1800, 3600, 750]]}
+  - {name: j3_side_north, edge: "206145951#0", profile: [[0, 1800, 150], [1800, 3600, 450]]}
+  - {name: j3_side_south, edge: "-228516547#1", profile: [[0, 1800, 150], [1800, 3600, 450]]}
