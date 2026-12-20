@@ -41,7 +41,7 @@ Mesaj şemaları ve zaman kuralları: [`docs/interfaces.md`](docs/interfaces.md)
 
 | Araç | Sürüm | Kullanım amacı |
 | --- | --- | --- |
-| SUMO + TraCI | 1.2x | Mikroskobik trafik simülasyonu, sinyal kontrolü |
+| SUMO + TraCI | 1.29.0 | Mikroskobik trafik simülasyonu, sinyal kontrolü |
 | OpenStreetMap | - | Gerçek yol geometrisi |
 | Apache Kafka (KRaft) | 4.1.2 | Gerçek zamanlı olay akışı |
 | Apache Spark Structured Streaming | 3.5.8 | Pencere tabanlı akış analizi |
@@ -64,7 +64,12 @@ traffic-adaptive/
 │   ├── clickhouse/init/      # tablo şemaları ve Kafka aktarımları (ilk açılışta çalışır)
 │   └── grafana/provisioning/ # veri kaynağı ve dashboard (otomatik yüklenir)
 ├── services/
-│   └── spark_streaming/      # Spark işi + Dockerfile
+│   ├── spark_streaming/      # Spark işi + Dockerfile
+│   ├── sumo_runner/          # SUMO + TraCI koşturucu
+│   └── decision_service/     # eşik tabanlı karar servisi
+├── sumo/                     # yol ağı, sinyal planları, senaryo üreticisi
+├── config/                   # senaryolar, eşikler, kavşak tanımları
+├── experiments/              # deney çalıştırıcı ve talep tarama script'leri
 ├── tools/                    # sahte veri üreticisi ve test araçları
 ├── analysis/                 # deney sonuçlarını özetleyen script'ler
 └── results/                  # deney çıktıları (raw/ Git'e eklenmez)
@@ -122,21 +127,28 @@ python tools/send_test_signals.py    # test amaçlı plan değişikliği mesajla
 
 ## Simülasyon ve deneyler
 
-> Bu bölüm SUMO tarafı tamamlandığında güncellenecektir.
+SUMO tarafının ayrıntıları (yol ağı, senaryolar, koşturucu, karar servisi, deney çalıştırıcı) `docs/simulation.md` dosyasında, eşiklerin gerekçesi `docs/threshold.md` dosyasındadır.
 
-Deney tasarımı: 3 senaryo (normal, ani talep artışı, şerit kapasite azalması) × 2 kontrol modu
-(sabit zamanlı, adaptif) × 3 rastgele tohum = 18 koşu. Her koşunun SUMO `tripinfo.xml` çıktısı
-`results/raw/<senaryo>_<mod>_s<seed>/` klasörüne yazılır.
+- **Yol ağı:** İzmit, Gazi Mustafa Kemal Bulvarı üzerinde üç ardışık sinyalize kavşak (OpenStreetMap).
+- **Senaryolar** (`config/scenarios/`): `normal`, `surge` (ani talep artışı), `lane_drop` (şerit kapasitesi azalması) ve ek olarak `direction_shift` (talep yönü değişimi).
+- **Kontrol modları:** `fixed` (sabit zamanlı), `adaptive` (karar servisi), ek karşılaştırma için sabit `main_priority`.
 
-Sonuçları özetlemek için:
+Deney tasarımı: 3 senaryo x 2 kontrol modu x 3 rastgele tohum = 18 koşu. Her koşunun SUMO `tripinfo.xml` çıktısı `results/raw/<senaryo>_<mod>_s<seed>/` klasörüne yazılır.
 
-```bash
-python -m pip install -r analysis/requirements.txt
-python analysis/summarize_runs.py --results-dir results/raw --out-dir results/summary
-```
+Koşturmak için (SUMO bilgisayara kurulmaz, her şey Docker içinde çalışır):
 
-Çıktılar: `runs.csv` (koşu başına metrikler), `scenario_mode_stats.csv`
-(senaryo × mod ortalama ± std) ve `comparison.csv` (sabit → adaptif yüzde iyileşme).
+    docker compose up -d --build
+    docker build -f services/sumo_runner/Dockerfile -t sumo-runner:dev .
+    docker build -f services/decision_service/Dockerfile -t decision-service:dev .
+    python experiments/run_all.py --modes fixed adaptive
+
+Sonuçları özetlemek ve grafik çizmek için:
+
+    python -m pip install -r analysis/requirements.txt
+    python analysis/summarize_runs.py --results-dir results/raw --out-dir results/summary
+    python analysis/plot_results.py --summary-dir results/summary
+
+Çıktılar: `runs.csv` (koşu başına metrikler), `scenario_mode_stats.csv` (senaryo x mod ortalama ve std), `comparison.csv` (sabit -> adaptif yüzde iyileşme) ve `figures/` altındaki grafikler. `main_priority` taban çizgisini de içeren tablolar `all_modes_runs.csv` ve `all_modes_by_scenario.csv` dosyalarındadır.
 Sahte veriyle denemek için: `python analysis/summarize_runs.py --demo`
 
 ## Ayarlar
