@@ -8,7 +8,7 @@ Kullanim (Windows PowerShell, repo kokunden; yalnizca standart kutuphane + docke
     python experiments/run_all.py --only-summary        # sadece ozet tablolari yeniden uret
 
 Tamamlanmis kosular (results/raw/<run_id>/run_meta.json + tripinfo.xml) atlanir; --force ile yeniden kosulur.
-Ciktilar: results/raw/<run_id>/ (git'e girmez), results/summary/runs.csv ve by_scenario.csv (git'e girer).
+Ciktilar: results/raw/<run_id>/ (git'e girmez), results/summary/all_modes_runs.csv ve all_modes_by_scenario.csv (git'e girer).
 """
 import argparse
 import csv
@@ -104,7 +104,7 @@ def summarize(scns, modes, seeds):
         return
     cols = ["run_id", "scenario", "mode", "seed", "vehicles", "mean_duration_s", "mean_waiting_s",
             "mean_timeloss_s", "p95_timeloss_s", "decisions"]
-    with open(SUMMARY / "runs.csv", "w", newline="", encoding="utf-8") as f:
+    with open(SUMMARY / "all_modes_runs.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, cols)
         w.writeheader()
         for r in rows:
@@ -135,12 +135,12 @@ def summarize(scns, modes, seeds):
             ad, mp = by_mode["adaptive"], by_mode["main_priority"]
             print("%-10s %-9s %5s %8.0f%% %10.0f%% %9.0f%% %7.0f%%" % (
                 "", "ad/mp", "", *[100.0 * (ad[k] - mp[k]) / mp[k] for k in metrics]))
-    with open(SUMMARY / "by_scenario.csv", "w", newline="", encoding="utf-8") as f:
+    with open(SUMMARY / "all_modes_by_scenario.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, ["scenario", "mode", "seeds", "mean_duration_s", "mean_waiting_s", "mean_timeloss_s",
                                "p95_timeloss_s", "timeloss_sd_s"])
         w.writeheader()
         w.writerows(agg)
-    print("\nYazildi: %s, %s" % (SUMMARY / "runs.csv", SUMMARY / "by_scenario.csv"))
+    print("\nYazildi: %s, %s" % (SUMMARY / "all_modes_runs.csv", SUMMARY / "all_modes_by_scenario.csv"))
 
 
 def main():
