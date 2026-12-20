@@ -49,7 +49,7 @@ def generate(a, scn, seed):
 def start_decision(a):
     docker(["rm", "-f", "decision"], capture_output=True)
     r = docker(["run", "-d", "--name", "decision", "--network", a.network, "-v", "%s:/work" % ROOT,
-                a.decision_image], capture_output=True, text=True)
+                "-e", "INPUT_MODE=%s" % a.input_mode, a.decision_image], capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit("HATA: karar servisi baslamadi:\n" + r.stderr[-800:])
     time.sleep(a.decision_wait)            # Kafka grubuna katilsin
@@ -157,6 +157,7 @@ def main():
     ap.add_argument("--network", default="traffic-net")
     ap.add_argument("--bootstrap", default="kafka:9092")
     ap.add_argument("--decision-wait", type=float, default=10.0)
+    ap.add_argument("--input-mode", choices=["raw", "metrics"], default="raw", help="karar servisi girdisi: raw (traffic.raw) veya metrics (Spark traffic.metrics)")
     a = ap.parse_args()
     if a.scenarios is None:
         a.scenarios = [s for s in ("normal", "surge", "lane_drop") if (ROOT / "config" / "scenarios" / (s + ".yaml")).exists()]

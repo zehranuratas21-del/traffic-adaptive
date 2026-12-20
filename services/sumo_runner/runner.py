@@ -157,7 +157,8 @@ def main():
                     bus.send(topics["applied"], jid, {
                         "run_id": run_id, "intersection_id": jid, "applied_at_ms": ev, "program": prog,
                         "sim_time": sim, "t_produce_ref_ms": d.get("t_produce_ref_ms"),
-                        "t_decision_ms": d.get("t_decision_ms")})
+                        "t_decision_ms": d.get("t_decision_ms"),
+                        "t_applied_ms": int(time.time() * 1000)})
             for jid, c in inter.items():
                 m = measure(c["detectors"], free[jid])
                 tot_n = sum(g["count"] for g in m.values())
