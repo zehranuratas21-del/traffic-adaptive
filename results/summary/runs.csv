@@ -1,4 +1,10 @@
 run_id,scenario,mode,seed,vehicles,mean_duration_s,mean_waiting_s,mean_timeloss_s,p95_timeloss_s,decisions
-direction_shift_fixed_s1,direction_shift,fixed,1,2586,107.15,26.53,44.83,97.06,0
-direction_shift_adaptive_s1,direction_shift,adaptive,1,2589,102.43,21.91,40.1,79.72,23
-direction_shift_main_priority_s1,direction_shift,main_priority,1,2572,103.68,22.41,41.24,79.43,0
+direction_shift_fixed_s1,direction_shift,fixed,1,2953,107.31,25.96,46.08,95.02,0
+direction_shift_adaptive_s1,direction_shift,adaptive,1,2948,102.86,22.13,41.57,82.12,24
+direction_shift_main_priority_s1,direction_shift,main_priority,1,2807,132.72,44.5,70.45,235.01,0
+direction_shift_fixed_s2,direction_shift,fixed,2,3003,105.67,25.15,44.36,94.25,0
+direction_shift_adaptive_s2,direction_shift,adaptive,2,2980,102.67,22.33,41.37,80.95,25
+direction_shift_main_priority_s2,direction_shift,main_priority,2,2831,132.97,44.35,70.45,266.34,0
+direction_shift_fixed_s3,direction_shift,fixed,3,2909,105.66,25.05,44.55,92.84,0
+direction_shift_adaptive_s3,direction_shift,adaptive,3,2903,102.8,22.55,41.58,84.03,26
+direction_shift_main_priority_s3,direction_shift,main_priority,3,2775,136.43,47.21,74.23,268.0,0
