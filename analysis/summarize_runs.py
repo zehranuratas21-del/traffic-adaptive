@@ -5,6 +5,7 @@ ortalamasını ve standart sapmasını alır, sabit zamanlıya göre yüzde iyil
 
 Beklenen klasör yapısı:  <results-dir>/<senaryo>_<mod>_s<seed>/tripinfo.xml
                          örn. results/raw/surge_adaptive_s2/tripinfo.xml
+Modlar: fixed (sabit zamanlı), adaptive (adaptif), main_priority (sabit, ana yön öncelikli)
 
 Çalıştırma:
     python analysis/summarize_runs.py --results-dir results/raw --out-dir results/summary
@@ -20,7 +21,7 @@ import pandas as pd
 
 from tripinfo import read_tripinfo, traffic_metrics
 
-RUN_PATTERN = re.compile(r"^(?P<scenario>.+)_(?P<mode>fixed|adaptive)_s(?P<seed>\d+)$")
+RUN_PATTERN = re.compile(r"^(?P<scenario>.+)_(?P<mode>fixed|adaptive|main_priority)_s(?P<seed>\d+)$")
 LOWER_IS_BETTER = ["avg_waiting_s", "avg_travel_time_s", "avg_time_loss_s", "avg_stops"]
 HIGHER_IS_BETTER = ["avg_speed_ms", "throughput_veh_h"]
 METRICS = LOWER_IS_BETTER + HIGHER_IS_BETTER
@@ -39,24 +40,24 @@ def collect_runs(results_dir):
     return pd.DataFrame(rows)
 
 
-def compare(runs):
-    """Senaryo x mod istatistikleri ve sabit -> adaptif yüzde iyileşme tablosu."""
+def compare(runs, baseline="fixed", candidate="adaptive"):
+    """Senaryo x mod istatistikleri ve baseline -> candidate yüzde iyileşme tablosu."""
     stats = runs.groupby(["scenario", "mode"])[METRICS].agg(["mean", "std"])
     rows = []
     for scenario in sorted(runs["scenario"].unique()):
         for metric in METRICS:
             try:
-                fixed = stats.loc[(scenario, "fixed"), (metric, "mean")]
-                adaptive = stats.loc[(scenario, "adaptive"), (metric, "mean")]
+                base = stats.loc[(scenario, baseline), (metric, "mean")]
+                cand = stats.loc[(scenario, candidate), (metric, "mean")]
             except KeyError:
                 continue
-            change = (adaptive - fixed) / fixed * 100 if fixed else float("nan")
+            change = (cand - base) / base * 100 if base else float("nan")
             improvement = -change if metric in LOWER_IS_BETTER else change
             rows.append({
                 "scenario": scenario,
                 "metric": metric,
-                "fixed_mean": round(fixed, 2),
-                "adaptive_mean": round(adaptive, 2),
+                f"{baseline}_mean": round(base, 2),
+                f"{candidate}_mean": round(cand, 2),
                 "improvement_pct": round(improvement, 1),
             })
     return stats, pd.DataFrame(rows)
@@ -107,12 +108,16 @@ def main():
         return
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    stats, comparison = compare(runs)
+    stats, comparison = compare(runs, "fixed", "adaptive")
     runs.round(3).to_csv(out_dir / "runs.csv", index=False)
     stats.round(3).to_csv(out_dir / "scenario_mode_stats.csv")
     comparison.to_csv(out_dir / "comparison.csv", index=False)
+    if "main_priority" in set(runs["mode"]):
+        _, vs_static = compare(runs, "main_priority", "adaptive")
+        vs_static.to_csv(out_dir / "comparison_vs_main_priority.csv", index=False)
 
     print(f"{len(runs)} koşu okundu, sonuçlar: {out_dir}\n")
+    print("Sabit zamanlı -> adaptif:")
     print(comparison.to_string(index=False))
 
 

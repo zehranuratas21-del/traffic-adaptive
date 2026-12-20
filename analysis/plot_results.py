@@ -4,13 +4,17 @@ Girdi : summarize_runs.py çıktıları (runs.csv, comparison.csv)
 Çıktı : <summary-dir>/figures/*.png
 
 Çalıştırma:
-    python analysis/plot_results.py --summary-dir results/summary
+    python analysis/plot_results.py --summary-dir results/summary --runs-dir results/raw
     python analysis/plot_results.py --summary-dir results/raw/_demo/summary      (demo veri)
     python analysis/plot_results.py --summary-dir results/summary --latency      (+ ClickHouse'tan gecikme)
+
+--runs-dir verilirse koşu klasörlerindeki decisions.log dosyalarından
+karar gecikmesi (ölçüm -> karar) grafiği de çizilir.
 """
 import argparse
 import base64
 import io
+import json
 import os
 import urllib.parse
 import urllib.request
@@ -36,13 +40,14 @@ METRIC_LABELS = {
     "avg_speed_ms": "Ortalama hız (m/s)",
     "throughput_veh_h": "Throughput (araç/saat)",
 }
-MODE_LABELS = {"fixed": "Sabit zamanlı", "adaptive": "Adaptif"}
-MODE_COLORS = {"fixed": "#9aa0a6", "adaptive": "#1a73e8"}
-SCENARIO_ORDER = ["normal", "surge", "lane_drop"]
+MODE_ORDER = ["fixed", "main_priority", "adaptive"]
+MODE_LABELS = {"fixed": "Sabit zamanlı", "main_priority": "Sabit (ana yön öncelikli)", "adaptive": "Adaptif"}
+MODE_COLORS = {"fixed": "#9aa0a6", "main_priority": "#f9ab00", "adaptive": "#1a73e8"}
+SCENARIO_ORDER = ["normal", "surge", "lane_drop", "direction_shift"]
 
 
 def ordered(scenarios):
-    """Senaryoları normal -> surge -> lane_drop sırasına koyar, bilinmeyenleri sona ekler."""
+    """Senaryoları sabit bir sıraya koyar, bilinmeyenleri sona ekler."""
     known = [s for s in SCENARIO_ORDER if s in scenarios]
     return known + sorted(set(scenarios) - set(known))
 
@@ -51,20 +56,21 @@ def plot_metric(runs, metric, out_path):
     """Bir metrik için senaryo x mod çubuk grafiği (ortalama + standart sapma)."""
     stats = runs.groupby(["scenario", "mode"])[metric].agg(["mean", "std"]).reset_index()
     scenarios = ordered(stats["scenario"].unique())
-    width = 0.38
+    modes = [m for m in MODE_ORDER if m in set(stats["mode"])]
+    width = 0.8 / len(modes)
 
-    fig, ax = plt.subplots(figsize=(7, 4.2))
-    for i, mode in enumerate(["fixed", "adaptive"]):
+    fig, ax = plt.subplots(figsize=(8, 4.4))
+    for i, mode in enumerate(modes):
         sub = stats[stats["mode"] == mode].set_index("scenario").reindex(scenarios)
-        xs = [x + (i - 0.5) * width for x in range(len(scenarios))]
-        ax.bar(xs, sub["mean"], width, yerr=sub["std"], capsize=4,
-               label=MODE_LABELS[mode], color=MODE_COLORS[mode])
+        xs = [x + (i - (len(modes) - 1) / 2) * width for x in range(len(scenarios))]
+        ax.bar(xs, sub["mean"], width, yerr=sub["std"], capsize=3,
+               label=MODE_LABELS.get(mode, mode), color=MODE_COLORS.get(mode))
 
     ax.set_xticks(range(len(scenarios)))
     ax.set_xticklabels(scenarios)
     ax.set_ylabel(METRIC_LABELS[metric])
     ax.set_title(f"{METRIC_LABELS[metric]}: senaryo × kontrol modu")
-    ax.legend()
+    ax.legend(fontsize=8)
     ax.grid(axis="y", alpha=0.3)
     ax.set_axisbelow(True)
     fig.text(0.99, 0.01, "Çubuk: 3 tekrarın ortalaması, hata çizgisi: standart sapma",
@@ -130,9 +136,39 @@ def plot_latency(out_path):
     plt.close(fig)
 
 
+def read_decision_latency(runs_dir):
+    """Koşu klasörlerindeki decisions.log'lardan ölçüm -> karar gecikmesini (sn) okur."""
+    rows = []
+    for log in sorted(Path(runs_dir).glob("*/decisions.log")):
+        for line in log.read_text(encoding="utf-8").splitlines():
+            if "{" not in line:
+                continue
+            d = json.loads(line[line.index("{"):])
+            scenario = d["run_id"].rsplit("_", 2)[0]
+            rows.append({"scenario": scenario,
+                         "latency_s": (d["t_decision_ms"] - d["t_produce_ref_ms"]) / 1000})
+    return pd.DataFrame(rows)
+
+
+def plot_decision_latency(df, out_path):
+    """Ölçüm -> karar gecikmesi, senaryo bazında kutu grafiği (log ölçek)."""
+    scenarios = ordered(df["scenario"].unique())
+    data = [df.loc[df["scenario"] == s, "latency_s"] for s in scenarios]
+    fig, ax = plt.subplots(figsize=(7, 4.2))
+    ax.boxplot(data, tick_labels=[f"{s}\n(n={len(d)})" for s, d in zip(scenarios, data)])
+    ax.set_yscale("log")
+    ax.set_ylabel("Gecikme (sn, log ölçek)")
+    ax.set_title("Ölçüm → karar gecikmesi (adaptif koşular)")
+    ax.grid(axis="y", alpha=0.3, which="both")
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Deney sonuç grafiklerini çizer.")
     parser.add_argument("--summary-dir", default="results/summary")
+    parser.add_argument("--runs-dir", help="decisions.log'lardan karar gecikmesi grafiği için koşu klasörü")
     parser.add_argument("--latency", action="store_true", help="ClickHouse'tan gecikme grafiği de çiz")
     args = parser.parse_args()
 
@@ -147,6 +183,15 @@ def main():
         if metric in runs.columns:
             plot_metric(runs, metric, figures / f"{metric}.png")
     plot_improvement(comparison, figures / "improvement.png")
+    if args.runs_dir:
+        latency = read_decision_latency(args.runs_dir)
+        if latency.empty:
+            print("decisions.log bulunamadı, karar gecikmesi grafiği atlandı.")
+        else:
+            plot_decision_latency(latency, figures / "decision_latency.png")
+            q = latency["latency_s"].quantile([0.5, 0.95])
+            print(f"Karar gecikmesi: n={len(latency)}, p50={q[0.5]:.2f} sn, "
+                  f"p95={q[0.95]:.2f} sn, maks={latency['latency_s'].max():.2f} sn")
     if args.latency:
         plot_latency(figures / "latency.png")
 
