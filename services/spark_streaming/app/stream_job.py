@@ -51,6 +51,8 @@ RAW_SCHEMA = StructType([
     StructField("occupancy", DoubleType()),
     StructField("waiting_s", DoubleType()),
     StructField("vehicle_count", IntegerType()),
+    StructField("halting_main", IntegerType()),
+    StructField("halting_side", IntegerType()),
 ])
 
 
@@ -139,6 +141,8 @@ def compute_metrics(parsed):
             F.round(F.avg("mean_speed"), 2).alias("avg_speed"),
             F.round(F.avg("occupancy"), 2).alias("avg_occupancy"),
             F.max("vehicle_count").alias("vehicle_count"),
+            F.round(F.avg("halting_main"), 2).alias("avg_halting_main"),
+            F.round(F.avg("halting_side"), 2).alias("avg_halting_side"),
             F.count("*").alias("record_count"),
             F.max("t_produce_ms").alias("max_t_produce_ms"),
         )
@@ -157,6 +161,8 @@ def compute_metrics(parsed):
         "avg_speed",
         "avg_occupancy",
         "vehicle_count",
+        "avg_halting_main",
+        "avg_halting_side",
         "record_count",
         "max_t_produce_ms",
         # Gecikme ölçümü için: Spark'ın bu satırı ürettiği an (ms)

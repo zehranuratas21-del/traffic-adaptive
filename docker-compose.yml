@@ -132,7 +132,60 @@ services:
     mem_limit: 512m
     restart: unless-stopped
 
-  # Kişi 1: sumo-runner, decision-service
+  # ---------- KARAR SERVİSİ: Spark göstergelerine göre sinyal planı seçer ----------
+  decision-service:
+    build:
+      context: .
+      dockerfile: services/decision_service/Dockerfile
+    image: decision-service:dev
+    container_name: decision-service
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      spark:
+        condition: service_started
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      INPUT_MODE: ${DECISION_INPUT_MODE:-metrics}
+      TOPIC_RAW: ${TOPIC_RAW:-traffic.raw}
+      TOPIC_METRICS: ${TOPIC_METRICS:-traffic.metrics}
+      TOPIC_DECISIONS: ${TOPIC_DECISIONS:-signal.decisions}
+      REPO_ROOT: /work
+    volumes:
+      - ./config:/work/config:ro
+    mem_limit: 256m
+    restart: unless-stopped
+
+  # ---------- SUMO RUNNER: simülasyonu çalıştırır, ölçümleri yayınlar, kararları uygular ----------
+  sumo-runner:
+    build:
+      context: .
+      dockerfile: services/sumo_runner/Dockerfile
+    image: sumo-runner:dev
+    container_name: sumo-runner
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      decision-service:
+        condition: service_started
+    environment:
+      SCENARIO: ${SCENARIO:-normal}
+      SEED: ${SEED:-1}
+      MODE: ${MODE:-adaptive}
+      SPEED_FACTOR: ${SPEED_FACTOR:-1}
+      MAX_SIM_S: ${MAX_SIM_S:-}
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      TOPIC_RAW: ${TOPIC_RAW:-traffic.raw}
+      TOPIC_DECISIONS: ${TOPIC_DECISIONS:-signal.decisions}
+      TOPIC_APPLIED: ${TOPIC_APPLIED:-signal.applied}
+      REPO_ROOT: /work
+    volumes:
+      - ./:/work
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - python sumo/make_scenario.py config/scenarios/$${SCENARIO}.yaml --seed $${SEED} && python /app/runner.py
+    mem_limit: 1g
+    restart: "no"
 
 networks:
   default:
