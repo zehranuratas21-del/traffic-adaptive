@@ -1,0 +1,13 @@
+scenario,mode,seeds,mean_duration_s,mean_waiting_s,mean_timeloss_s,p95_timeloss_s,timeloss_sd_s
+normal,fixed,3,116.58,32.25,50.32,99.31,0.27
+normal,adaptive,3,105.57,22.29,39.22,76.64,1.15
+normal,main_priority,3,103.51,20.36,37.14,70.66,0.2
+surge,fixed,3,133.58,41.68,64.36,113.47,0.7
+surge,adaptive,3,115.72,26.34,46.42,80.59,0.41
+surge,main_priority,3,114.43,25.23,45.13,76.71,0.18
+lane_drop,fixed,3,137.26,43.66,69.6,193.85,2.24
+lane_drop,adaptive,3,112.72,24.72,44.97,88.26,0.57
+lane_drop,main_priority,3,111.88,24.06,44.14,84.95,0.29
+direction_shift,fixed,3,106.21,25.39,45.0,94.04,0.77
+direction_shift,adaptive,3,102.78,22.34,41.51,82.37,0.1
+direction_shift,main_priority,3,134.04,45.35,71.71,256.45,1.78
