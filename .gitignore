@@ -197,3 +197,4 @@ results/raw/
 decisions.log
 run_*.env
 results/test/
+results/raw_metrics/
