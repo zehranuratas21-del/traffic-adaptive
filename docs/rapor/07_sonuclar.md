@@ -56,7 +56,7 @@ Adaptif kontrolün kazancının yalnızca "ana yöne daha uzun yeşil" vermekten
 | lane_drop | 43,66 | **24,06** | 26,47 |
 | direction_shift | **25,39** | 45,35 | 25,48 |
 
-Ana yönün sürekli yoğun olduğu senaryolarda `main_priority` adaptif kontrolden %10–12 daha iyi, çünkü doğru planı baştan uyguluyor; adaptif kontrol ise yoğunluğu önce algılamak zorunda. Ancak talebin yönü değiştiğinde `main_priority` bekleme süresini sabit plana göre %79 artırıyor (25,39 → 45,35 sn). Adaptif kontrol hiçbir senaryoda sabit planın gerisine düşmüyor. Yani tek bir sabit plan bilinen bir talep için en iyisi olabilir, ama talep değiştiğinde ciddi biçimde kötüleşir.
+Ana yönün sürekli yoğun olduğu senaryolarda `main_priority` adaptif kontrolden %10–12 daha iyi, çünkü doğru planı baştan uyguluyor; adaptif kontrol ise yoğunluğu önce algılamak zorunda. Ancak talebin yönü değiştiğinde `main_priority` bekleme süresini sabit plana göre %79 artırıyor (25,39 → 45,35 sn). Adaptif kontrol hiçbir senaryoda sabit zamanlı planın anlamlı biçimde gerisine düşmüyor (en kötü durum direction_shift'te %−0,3). Yani tek bir sabit plan bilinen bir talep için en iyisi olabilir, ama talep değiştiğinde ciddi biçimde kötüleşir.
 
 ### 7.4 Karar girdisinin etkisi: ham veri ve Spark göstergeleri
 
