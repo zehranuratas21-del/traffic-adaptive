@@ -50,7 +50,7 @@ Mesaj şemaları ve zaman kuralları: [`docs/interfaces.md`](docs/interfaces.md)
 | ClickHouse | 25.8 | Analitik / zaman serisi saklama |
 | Grafana | 12.4 | Gerçek zamanlı dashboard |
 | Docker Compose | v2 | Servis orkestrasyonu |
-| Python | 3.12 | Servisler, test araçları, analiz |
+| Python | 3.11 (servisler), 3.12 (analiz) | Servisler, test araçları, analiz |
 
 Üçüncü taraf Python kütüphaneleri: `confluent-kafka`, `python-dotenv`, `pyspark`,
 `pandas`, `matplotlib`. Grafana eklentisi: `grafana-clickhouse-datasource`.
@@ -80,7 +80,7 @@ traffic-adaptive/
 ## Gereksinimler
 
 - **Docker Desktop** (Windows'ta WSL 2 ile) ve Docker Compose v2
-- En az **8 GB RAM** (servislerin toplam bellek sınırı 5,5 GB)
+- En az **8 GB RAM** (servislerin toplam bellek sınırı yaklaşık 6,8 GB; ölçülen kullanım ~2,8 GB)
 - **Python 3.12** (yalnızca test araçları ve analiz için; servisler Docker içinde çalışır)
 - İlk çalıştırmada imajları indirmek için internet bağlantısı
 
@@ -135,22 +135,29 @@ SUMO tarafının ayrıntıları (yol ağı, senaryolar, koşturucu, karar servis
 - **Senaryolar** (`config/scenarios/`): `normal`, `surge` (ani talep artışı), `lane_drop` (şerit kapasitesi azalması) ve ek olarak `direction_shift` (talep yönü değişimi).
 - **Kontrol modları:** `fixed` (sabit zamanlı), `adaptive` (karar servisi), ek karşılaştırma için sabit `main_priority`.
 
-Deney tasarımı: 3 senaryo x 2 kontrol modu x 3 rastgele tohum = 18 koşu. Her koşunun SUMO `tripinfo.xml` çıktısı `results/raw/<senaryo>_<mod>_s<seed>/` klasörüne yazılır.
+Deney tasarımı: 4 senaryo × 3 kontrol modu (`fixed`, `main_priority`, `adaptive`) × 3 seed = 36 koşu, her koşu 3600 sn simülasyon. Adaptif koşular iki varyantla yapılmıştır: karar servisinin ham veriyi okuduğu `raw` ve Spark göstergelerini kullandığı `metrics` (projenin asıl tasarımı). Her koşunun çıktısı `results/raw/<senaryo>_<mod>_s<seed>/` klasörüne yazılır.
 
 Koşturmak için (SUMO bilgisayara kurulmaz, her şey Docker içinde çalışır):
 
     docker compose up -d --build
-    docker build -f services/sumo_runner/Dockerfile -t sumo-runner:dev .
-    docker build -f services/decision_service/Dockerfile -t decision-service:dev .
-    python experiments/run_all.py --modes fixed adaptive
+    docker compose stop decision-service sumo-runner
+    python experiments/run_all.py --scenarios normal surge lane_drop direction_shift --modes fixed main_priority adaptive
+
+Bu adım `raw` varyantını üretir (adaptif koşularda karar servisi ham veriyi okur). `run_adaptive_metrics.py` aynı `results/raw` klasörüne yazar ve adaptif koşuların üzerine yazar. Bu yüzden `raw` varyantını önce yedekleyin (Windows PowerShell: `Copy-Item -Recurse results\raw results\raw_rawmode`), sonra `metrics` koşularını yapın ve sonucu ayrı saklayın:
+
+    cp -r results/raw results/raw_rawmode
+    python experiments/run_adaptive_metrics.py
+    cp -r results/raw results/raw_metrics
+
+`run_adaptive_metrics.py` adaptif koşuları `metrics` varyantıyla yeniden koşar ve her koşudan önce Spark'ı yeniden başlatır (30 kat hızlı simülasyonda Spark'ın olay zamanı watermark'ı bir önceki koşuyla ilerlediği için sonraki koşunun verisi geç veri sayılıp atılır).
 
 Sonuçları özetlemek ve grafik çizmek için:
 
     python -m pip install -r analysis/requirements.txt
-    python analysis/summarize_runs.py --results-dir results/raw --out-dir results/summary
-    python analysis/plot_results.py --summary-dir results/summary
+    python analysis/summarize_runs.py --results-dir results/raw_metrics --out-dir results/summary_metrics
+    python analysis/plot_results.py --summary-dir results/summary_metrics --runs-dir results/raw_metrics
 
-Çıktılar: `runs.csv` (koşu başına metrikler), `scenario_mode_stats.csv` (senaryo x mod ortalama ve std), `comparison.csv` (sabit -> adaptif yüzde iyileşme) ve `figures/` altındaki grafikler. `main_priority` taban çizgisini de içeren tablolar `all_modes_runs.csv` ve `all_modes_by_scenario.csv` dosyalarındadır.
+Çıktılar: `runs.csv` (koşu başına metrikler), `scenario_mode_stats.csv` (senaryo × mod ortalama ve std), `comparison.csv` (sabit → adaptif yüzde iyileşme) ve `figures/` altındaki grafikler. `raw` varyantının özetleri `results/summary` klasöründedir (`--results-dir results/raw_rawmode --out-dir results/summary` ile üretilir). Sonuçların yorumu: [RAPOR.md](RAPOR.md), 7. bölüm.
 Sahte veriyle denemek için: `python analysis/summarize_runs.py --demo`
 
 ## Ayarlar
@@ -162,7 +169,8 @@ Tüm ayarlar `.env` dosyasındadır; kod içine gömülü ayar yoktur. Önemli o
 | `TOPIC_RAW`, `TOPIC_METRICS`, `TOPIC_DECISIONS`, `TOPIC_APPLIED` | `traffic.raw` ... | Kafka topic adları |
 | `SPARK_WINDOW_SECONDS` | 10 | Spark pencere süresi (sn) |
 | `SPARK_WATERMARK_SECONDS` | 30 | Geç gelen veri toleransı (sn) |
-| `SPARK_TRIGGER_SECONDS` | 5 | Spark işlem turu aralığı (sn) |
+| `SPARK_TRIGGER_SECONDS` | 2 | Spark işlem turu aralığı (sn) |
+| `DECISION_INPUT_MODE` | metrics | Karar servisi girdisi: `metrics` (Spark göstergeleri) veya `raw` (ham veri) |
 | `SPEED_FACTOR` | 1 | Simülasyon hızı (1 = gerçek zaman) |
 | `MODE` | adaptive | `fixed` veya `adaptive` |
 
