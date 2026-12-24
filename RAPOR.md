@@ -27,6 +27,139 @@ Dört senaryoda (normal, ani talep artışı, şerit kapanması, yön değişimi
 
 ---
 
+## 1. Problem Tanımı
+
+### 1.1 Motivasyon
+
+Kentsel kavşaklarda trafik sinyalleri çoğunlukla sabit zamanlı planlarla çalışır. Sabit plan, ortalama bir talep için hazırlanır ve gün içinde veya bölgesel olarak değişen trafiğe doğrudan uyum sağlayamaz. Ani talep artışı, yan yoldan yoğun katılım ya da bir şeridin kapanması gibi durumlarda bir yönde kuyruk büyürken diğer yönde yeşil süre boşa geçebilir.
+
+### 1.2 Problem
+
+Ele alınan problem, bağlantılı kavşaklardan sürekli üretilen akış verisinin yakın gerçek zamanlı olarak analiz edilmesi ve yoğunluk belirli eşikleri aştığında uygun sinyal planının otomatik seçilmesidir. Bunun için gerekli olan şeyler şunlardır:
+
+- Kavşaklardan gelen ölçümlerin kesintisiz bir veri akışı olarak alınması,
+- Akışın kısa zaman pencerelerinde kavşak düzeyinde göstergelere (kuyruk, bekleme, hız, doluluk) dönüştürülmesi,
+- Göstergelere dayalı bir karar mekanizmasının planı seçmesi ve simülasyona geri uygulaması,
+- Bütün bu zincirin gecikmesinin ölçülmesi.
+
+Zorluk yalnızca karar vermek değildir. Kararın kararsızlık yaratmadan (plan sürekli değişmeden) ve makul bir gecikmeyle verilmesi gerekir.
+
+### 1.3 Amaç
+
+Bu çalışmanın amacı, makine öğrenmesi veya pekiştirmeli öğrenme kullanmadan, ölçülebilir trafik göstergelerine dayalı bir **eşik tabanlı kontrol mekanizması** geliştirmek ve bu mekanizmanın sabit zamanlı kontrolle karşılaştırıldığında trafik performansına ve sistem gecikmesine etkisini deneysel olarak değerlendirmektir.
+
+İkincil bir amaç, SUMO, Apache Kafka, Apache Spark, ClickHouse, Grafana ve Docker'ı tek bir bütünleşik, tekrarlanabilir mimaride birlikte kullanarak büyük veri akışının alınmasından karar üretimine ve kararın simülasyona geri beslenmesine kadar uzanan zinciri uygulamalı olarak göstermektir.
+
+### 1.4 Kapsam ve yaklaşım
+
+- Çalışma, gerçek bir kentsel koridordaki (İzmit, Gazi Mustafa Kemal Bulvarı) üç ardışık sinyalize kavşakta yürütülmüştür (bölüm 2).
+- Trafik talebi sentetik ve tekrarlanabilir biçimde üretilmiştir. Normal bir senaryo, iki yoğunluk/bozulma senaryosu ve bir ek yön değişimi senaryosu tanımlanmıştır (bölüm 3).
+- Sistem servis tabanlıdır. Analiz (Spark) ve kontrol (karar servisi) katmanları ayrı tutulmuş, bütün servisler Docker Compose ile başlatılır (bölüm 4).
+- Karar mantığı yoğunluk seviyeleri, ardışık pencere, histerezis ve asgari kontrol aralığına dayanır (bölüm 5).
+- Karşılaştırma, aynı ağ ve aynı talep altında sabit zamanlı ve adaptif kontrol arasında, her senaryo için üç farklı rastgele tohumla yapılmıştır (bölüm 6).
+
+### 1.5 Raporun yapısı
+
+Bölüm 2 seçilen konumu, bölüm 3 veri ve senaryo hazırlama sürecini, bölüm 4 yazılım mimarisini, bölüm 5 eşik mantığını ve bölüm 6 deneysel tasarımı anlatır. Sonuçlar bölüm 7'de verilir, bölüm 8'de tartışılır.
+
+---
+
+## 2. Seçilen Gerçek Konum
+
+Çalışma, Kocaeli'nin İzmit ilçesinde, **Gazi Mustafa Kemal Bulvarı** üzerindeki üç ardışık sinyalize kavşakta (J1, J2, J3) yürütülmüştür. Kavşaklar aynı koridor üzerinde art arda sıralandığı için birinin kuyruğu ve yeşil süresi diğerinin akışını doğrudan etkiler. Bu durum, proje tanımındaki "trafik akışı açısından birbirini etkileyen en az üç bağlantılı sinyalize kavşak" koşulunu karşılar.
+
+| Özellik | Değer |
+|---|---|
+| Konum | İzmit, Gazi Mustafa Kemal Bulvarı |
+| Kavşak sayısı | 3 sinyalize kavşak (J1, J2, J3) |
+| J1 – J2 mesafesi | 200 m |
+| J2 – J3 mesafesi | 433 m |
+| Ana yol | Her iki yönde 2 şerit |
+| Yan yollar | Her kavşakta yan yaklaşımlar |
+| Ölçüm noktaları | Her yaklaşımda E2 (şerit alanı) detektörü |
+
+J1 ile J2 arasındaki 200 m'lik kısa mesafe, J1'de oluşan bir kuyruğun J2'ye kadar geri yayılabilmesine yol açtığı için kavşakların birlikte ele alınmasını gerektirir. J2–J3 arası daha uzundur ve kuyruğun yayılması için daha fazla yer bırakır.
+
+Yol geometrisi ve kavşak bağlantıları OpenStreetMap'ten alınmış ve SUMO'nun `netconvert` aracıyla SUMO ağına dönüştürülmüştür. Kavşaklardaki sinyal planları ve detektör yerleşimi bu ağın üzerine ayrıca tanımlanmıştır (bkz. bölüm 3). Harita verisi © OpenStreetMap katkıcıları, ODbL lisanslıdır.
+
+![Çalışma bölgesi: Gazi Mustafa Kemal Bulvarı, İzmit (© OpenStreetMap katkıcıları)](docs/rapor/img/harita.png)
+
+Gerçek trafik sayım verisi kullanılmamıştır. Proje tanımı bunu zorunlu tutmaz ve talep, kontrollü ve tekrarlanabilir olması için sentetik olarak üretilmiştir (bölüm 3).
+
+---
+
+## 3. Veri ve Senaryo Hazırlama
+
+Bu projede ölçülmüş trafik verisi yerine, aynı koşullarda tekrar üretilebilen **sentetik talep** kullanılmıştır. Böylece sabit zamanlı ve adaptif kontrol tam olarak aynı araç akışı altında karşılaştırılabilir.
+
+### 3.1 Hazırlama süreci
+
+1. **Yol ağı:** OpenStreetMap'ten alınan bölge `netconvert` ile SUMO ağına dönüştürülmüştür.
+2. **Detektörler:** Her kavşakta ana ve yan yaklaşımlar için E2 detektörleri tanımlanmıştır (`config/intersections.yaml`). Kuyruk, duran araç sayısı, bekleme süresi, hız ve doluluk bunlardan ve araç durumundan okunur.
+3. **Sinyal planları:** Her kavşakta dört plan vardır (`sumo/additional/tls_programs.add.xml`):
+
+| Plan | Amaç |
+|---|---|
+| `fixed` | Sabit zamanlı taban plan (karşılaştırma tabanı) |
+| `main_priority` | Ana yöne daha uzun yeşil |
+| `side_priority` | Yan yönlere daha uzun yeşil |
+| `long_cycle` | Her iki yön de yoğunken uzun çevrim |
+
+4. **Talep tanımı:** Her senaryo bir YAML dosyasıyla tanımlanır (`config/scenarios/*.yaml`): hangi yaklaşımdan, hangi zaman aralığında, saatte kaç araç girer.
+5. **Rota üretimi:** `sumo/make_scenario.py`, YAML dosyası ve rastgele tohumdan rota dosyasını üretir. **Aynı tohum her zaman birebir aynı rota dosyasını verir.** Bu, iki kontrol yönteminin aynı araç akışını görmesini sağlar.
+
+### 3.2 Senaryolar
+
+Proje tanımı en az bir normal ve iki yoğunluk/bozulma senaryosu ister. Burada üç zorunlu senaryo ve bir ek senaryo vardır. Her senaryo 3600 sn (1 saat) sürer.
+
+| Senaryo | Tür | Tanım |
+|---|---|---|
+| `normal` | Normal | Ana yolda her iki yönde 650 araç/sa, yan yollarda 100–250 araç/sa |
+| `surge` | Ani talep artışı | `normal` gibi başlar, ana yön talebi 900. saniyede 650'den 1300 araç/sa'e çıkar |
+| `lane_drop` | Kapasite azalması | `normal` gibi, doğu yönü 1000 araç/sa; J2–J3 arasında sağ şerit 1200–2400 sn arası kapalı |
+| `direction_shift` | Yön değişimi (ek) | İlk 1800 sn `normal`; sonra ana yön 350 araç/sa'e düşer, yan yollar ilk yarının 3 katına çıkar |
+
+Her senaryo **3 farklı tohumla (1, 2, 3)** üretilir. Tohum, araçların kalkış zamanlarını ve rotalarını rastgele ama tekrarlanabilir biçimde belirler.
+
+### 3.3 Senaryo kalibrasyonu
+
+İki senaryonun şiddeti keyfi seçilmemiş, kısa taramalarla belirlenmiştir. Taramalar sabit zamanlı planla, tohum 1 ile yapılmıştır (zaman kaybı, sn).
+
+**`lane_drop`: doğu yönü talebi.** Etki belirgin olmalı, ama ağ tıkanıp araç ışınlanmamalı (teleport).
+
+| Doğu talebi (araç/sa) | Şerit kapalı | Şerit açık | Teleport |
+|---|---|---|---|
+| 650 | 51,1 | 50,0 | 0 |
+| 800 | 57,0 | 51,6 | 0 |
+| 900 | 64,0 | 53,9 | 0 |
+| **1000** | **69,0** | **54,3** | **0** |
+| 1100 | 76,9 | 55,3 | 0 |
+
+**1000 araç/sa** seçilmiştir: etki belirgindir ve ağ kapanma bittikten sonra açık şerit düzeyine döner.
+
+**`direction_shift`: ikinci yarı talebi.** Burada amaç, ana yöne sürekli öncelik veren sabit bir planın zorlanacağı bir rejim değişimi kurmaktır.
+
+| Ana yön (2. yarı) | Yan çarpan | `fixed` | `main_priority` | Fark | Teleport |
+|---|---|---|---|---|---|
+| **350** | **3,0** | **46,1** | **70,4** | **+53%** | **0** |
+| 300 | 3,0 | 45,5 | 70,6 | +55% | 0 |
+| 300 | 3,5 | 47,0 | 88,8 | +89% | 0 |
+| 250 | 3,5 | 46,0 | 88,1 | +91% | 0 |
+
+**350 / ×3,0** seçilmiştir. Sabit plan bu talebi taşır (46 sn) ve teleport olmaz. ×3,5'lu çiftler ağı gereğinden fazla şişirdiği için seçilmemiştir. İlk deneme (350 / ×2,2) çok zayıf kaldı.
+
+> **Not:** `direction_shift` talebi, sabit `main_priority` planının başarısız olacağı bir noktada **bilerek** kalibre edilmiştir. Bu senaryo adaptif kontrolün "rejim değişimine dayanıklılığını" göstermek için tasarlanmıştır. Diğer üç senaryoda böyle bir ayar yapılmamıştır.
+
+### 3.4 Kullanılan veri kaynakları
+
+| Veri | Kaynak |
+|---|---|
+| Yol ağı | OpenStreetMap (© OpenStreetMap katkıcıları, ODbL) |
+| Trafik talebi | Sentetik, `config/scenarios/*.yaml` ve `sumo/make_scenario.py` ile üretildi |
+| Sinyal planları, detektörler | Bu projede tanımlandı |
+
+---
+
 ## 4. Yazılım Mimarisi
 
 Sistem, Docker Compose ile tek komutla başlatılan yedi servisten oluşur. Simülasyon verisi Kafka üzerinden Spark'a akar. Spark'ın ürettiği göstergeleri ayrı bir karar servisi okur. Verilen kararlar yine Kafka üzerinden SUMO'ya geri döner. Bütün mesajlar ClickHouse'ta saklanır ve Grafana ile izlenir. Kontrol döngüsü böylece büyük veri hattının içinden kapanır.
@@ -153,6 +286,109 @@ Tablolar, ClickHouse ilk açıldığında `infra/clickhouse/init/` altındaki SQ
 | PyYAML | 6.0.3 | Yapılandırma dosyaları |
 | pandas, matplotlib | 2.x, 3.x | Sonuç analizi ve grafikler |
 | Docker, Docker Compose | — | Dağıtım |
+
+---
+
+## 5. Eşik (Threshold) Mantığı
+
+Karar servisi, makine öğrenmesi kullanmadan, ölçülebilir bir göstergeye ve birkaç açık kurala dayanır. Bütün değerler koda gömülü değildir, `config/thresholds.yaml` dosyasından okunur.
+
+### 5.1 Gösterge ve pencere
+
+Karar, her kavşak için **10 saniyelik pencere ortalamalarıyla** verilir. Kullanılan ölçü, kavşakta durup bekleyen araç sayısıdır (`halting`):
+
+- `hm`: ana yönde durup bekleyen araçların pencere ortalaması
+- `hs`: yan yönlerde durup bekleyen araçların pencere ortalaması
+- `total = hm + hs`: kavşağın yoğunluk göstergesi
+
+Asıl tasarımda bu değerler Spark'ın `traffic.metrics` çıktısından (`avg_halting_main`, `avg_halting_side`) gelir. Karşılaştırma için karar servisi `traffic.raw` verisinden pencereyi kendisi de hesaplayabilir (`INPUT_MODE=raw`, bölüm 7.4).
+
+### 5.2 Yoğunluk seviyesi ve histerezis
+
+| Parametre | Değer | Anlamı |
+|---|---|---|
+| `high_on` | 10 | `total ≥ 10` olduğunda seviye **yüksek** olur |
+| `high_off` | 6 | Seviye yüksekken `total < 6` olmadıkça yüksek kalır |
+| `low_on` | 3 | `total ≤ 3` ise seviye **düşük** |
+| — | — | Aradaki değerlerde seviye **orta** |
+
+`high_on` (10) ile `high_off` (6) arasındaki boşluk **histerezis** oluşturur: gösterge eşik civarında dalgalandığında seviye sürekli değişmez.
+
+### 5.3 Hedef plan
+
+| Seviye | Hedef plan |
+|---|---|
+| Düşük | `fixed` |
+| Orta | Mevcut plan korunur |
+| Yüksek | `hm ≥ 1,5·hs` ve `hm ≥ 4` ise `main_priority`; `hs ≥ 1,5·hm` ve `hs ≥ 4` ise `side_priority`; ikisi de değilse `long_cycle` |
+
+`direction_ratio = 1,5` ve `min_halting_for_direction = 4` ayarları, birkaç aracın yarattığı gürültüyle yön kararı verilmesini engeller. Yan yaklaşım detektörleri kısa olduğu için (J1'de 18 ve 21 m, J2'de 27 m) yan yöndeki duran araç sayıları küçük kalır. `min_halting_for_direction` bu yüzden düşük tutulmuştur.
+
+### 5.4 Plan değişikliği için ek koşullar
+
+Hedef plan mevcut plandan farklı olsa bile değişiklik hemen uygulanmaz:
+
+| Kural | Değer | Amaç |
+|---|---|---|
+| Ardışık pencere | 3 pencere (30 sn) | Hedef plan 30 sn boyunca sürmeli |
+| `fixed`'e dönüş | 9 pencere (90 sn) | Trafik biraz hafifleyince hemen sabit plana dönmek, ana yönde yeniden birikmeye yol açıyordu |
+| Asgari kontrol aralığı | 120 sn | İki plan değişikliği arasında en az bu kadar süre geçmeli |
+
+Bu üç kural birlikte planın sürekli gidip gelmesini (flapping) önler. Karar, yalnızca plan **değiştiğinde** `signal.decisions` topic'ine yazılır.
+
+### 5.5 Değerlerin seçimi
+
+İlk sürümde ardışık pencere sayısı 3, asgari aralık 60 sn idi ve `fixed`'e dönüş için ayrı bir kural yoktu. `surge` senaryosunda tek tohumla (tohum 1) yapılan denemede **84 karar** verildi ve plan sürekli `main_priority` ile `fixed` arasında gidip geldi (ortalama zaman kaybı 53,4 sn). `fixed`'e dönüş için 9 pencere ve 120 sn asgari aralık eklenince karar sayısı **5**'e, zaman kaybı **46,8 sn**'ye indi.
+
+**Sınırlılık:** Bu ayar `surge` senaryosunun tek bir tohumuyla yapılmıştır, yani ayar ve değerlendirme aynı senaryoda yapılmıştır. Diğer senaryolar (`normal`, `lane_drop`, `direction_shift`) ve tohum 2–3 için ayrıca ayar yapılmamıştır. Eşikler bu yüzden "her senaryo için en iyi" değil, "makul ve kararlı" değerler olarak okunmalıdır.
+
+### 5.6 Planın uygulanması
+
+Karar servisi planı kendisi uygulamaz. Kararı `signal.decisions` topic'ine yazar, `sumo-runner` bu kararı okuyup `traci.trafficlight.setProgram` ile uygular ve `signal.applied` topic'ine bildirir. Böylece analiz katmanı (Spark), karar katmanı (karar servisi) ve uygulama katmanı (SUMO) ayrı tutulur.
+
+---
+
+## 6. Deneysel Tasarım
+
+Deneylerin amacı, önerilen eşik tabanlı adaptif kontrolün sabit zamanlı kontrole göre trafik performansını ve sistem gecikmesini nasıl etkilediğini ölçmektir.
+
+### 6.1 Karşılaştırılan yöntemler
+
+| Yöntem | Açıklama |
+|---|---|
+| Sabit zamanlı (`fixed`) | Sabit planla çalışan taban çizgisi |
+| Adaptif (`adaptive`) | Karar servisi planı eşiklere göre değiştirir (bölüm 5) |
+| Sabit `main_priority` | Ana yöne sürekli öncelik veren tek bir sabit plan. Adaptifliğin kazancının yalnızca "ana yöne daha çok yeşil" vermekten gelip gelmediğini ayırt etmek için ek taban |
+
+### 6.2 Adil karşılaştırma koşulları
+
+- **Aynı ağ ve aynı talep:** Üç yöntem de aynı SUMO ağında ve aynı rota dosyasıyla koşar. Aynı tohum her zaman aynı rota dosyasını üretir.
+- **Aynı süre ve başlangıç:** Her koşu 3600 sn sürer ve boş ağla başlar.
+- **Tekrar:** Her senaryo 3 farklı tohumla (1, 2, 3) koşulur. Sonuçlar tohumlar üzerinden ortalama ± standart sapma olarak raporlanır.
+- **Tekrarlanabilirlik:** Temiz bir klonda aynı tohumla `normal`/`fixed` koşusu, özgün koşuyla birebir aynı sonuçları verdi (2243 araç, ortalama seyahat süresi 116,14 sn, bekleme 32,03 sn).
+
+### 6.3 Koşu sayısı
+
+4 senaryo × 3 tohum × (sabit, adaptif, sabit `main_priority`) = 36 koşu. Adaptif koşular ayrıca ikinci karar girdisiyle tekrarlanmıştır (12 koşu). İki karar girdisi:
+
+- `metrics`: karar servisi Spark'ın 10 sn'lik pencere göstergelerini kullanır. Projenin asıl tasarımı budur ve ana sonuçlar bu hâlle verilir.
+- `raw`: karar servisi pencereyi doğrudan `traffic.raw`'dan hesaplar, Spark'ın gecikmesi olmadan. Karşılaştırma için kullanılır (bölüm 7.4).
+
+### 6.4 Ölçülen metrikler
+
+| Boyut | Metrik | Kaynak |
+|---|---|---|
+| Trafik | Ortalama bekleme süresi, seyahat süresi, zaman kaybı, duruş sayısı, ortalama hız, throughput | SUMO `tripinfo.xml` (araç başına) |
+| Sistem | Uçtan uca gecikme ve aşamaları, işlenen kayıt/sn, mesaj kaybı | `signal.applied` ve `stream_progress` zaman damgaları, ClickHouse |
+| Karşılaştırma | Sabit zamanlıya göre yüzde iyileşme | Tohum ortalamaları üzerinden |
+
+Gecikme yalnızca duvar saati damgalarının farkıyla hesaplanır (bölüm 4.3). Kontrol değişiklikleri Grafana'da plan zaman çizelgesiyle izlenir.
+
+### 6.5 Deneyin işletilmesi
+
+Koşular `experiments/run_all.py` ile Docker içinde çalıştırılır. Simülasyon, hızlandırma faktörü 30 ile koşturulur (bir koşu yaklaşık 2 dakika). `metrics` hâlinde bir koşu bitince Spark'ın olay-zamanı watermark'ı simülasyonun bir saatlik olay zamanının sonuna ilerler. Sonraki koşunun kayıtları "geç veri" sayılıp atılacağı için **her adaptif `metrics` koşusundan önce Spark kapsayıcısı yeniden oluşturulur** (`experiments/run_adaptive_metrics.py`). Bu önlem alınmadığında ilk koşudan sonraki koşularda karar üretilmemiştir.
+
+Komutlar ve seçenekler `docs/simulation.md` dosyasında, sonuçlar bölüm 7'dedir.
 
 ---
 
