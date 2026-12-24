@@ -7,6 +7,8 @@ alan prototip sistem. Makine öğrenmesi kullanılmaz; kontrol, ölçülebilir g
 dayalı eşik kurallarıyla yapılır. Sistem, sabit zamanlı kontrol ile karşılaştırmalı
 olarak değerlendirilir.
 
+📄 **Proje raporu:** [RAPOR.md](RAPOR.md)
+
 ## Mimari ve veri akışı
 
 ```mermaid
