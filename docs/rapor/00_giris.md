@@ -14,10 +14,10 @@ Dört senaryoda (normal, ani talep artışı, şerit kapanması, yön değişimi
 ## İçindekiler
 
 1. Problem Tanımı
-2. Seçilen Konum
+2. Seçilen Gerçek Konum
 3. Veri ve Senaryo Hazırlama
 4. Yazılım Mimarisi
-5. Threshold Mantığı
+5. Eşik (Threshold) Mantığı
 6. Deneysel Tasarım
 7. Sonuçlar
 8. Tartışma
