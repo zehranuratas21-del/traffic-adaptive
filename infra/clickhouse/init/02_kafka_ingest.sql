@@ -69,5 +69,3 @@ SELECT
     vehicle_count, record_count, max_t_produce_ms, t_spark_ms
 FROM traffic.kafka_metrics;
 
--- signal.decisions ve signal.applied için aynı yapı, Kişi 1'in mesaj şeması
--- kesinleşince eklenecek.
